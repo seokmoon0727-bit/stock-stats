@@ -1,0 +1,42 @@
+name: intraday-15min
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"   # every 15 min; the script itself skips outside 09:46-16:50 New York time
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "run even outside market hours (test)"
+        type: boolean
+        default: false
+      day:
+        description: "past session to collect (YYYY-MM-DD, test/catch-up)"
+        default: ""
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: stockstats
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: 1-minute bars and live page data
+        id: collect
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          INTRADAY_DAY: ${{ inputs.day }}
+        run: python -m stockstats.intraday ${{ inputs.force && '--force' || '' }}
+      - if: steps.collect.outputs.ran == 'true'
+        uses: ./.github/actions/publish

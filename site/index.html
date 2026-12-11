@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="robots" content="noindex">
+<title>나만의 주식 통계</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img src="icon.svg" alt=""><div><b>나만의 주식 통계</b><small id="side-asof">불러오는 중</small></div></div>
+    <nav id="nav-side"></nav>
+    <div class="side-foot">
+      <button class="btn ghost" data-act="settings">보유 종목 설정</button>
+      <button class="btn ghost" id="install-side" hidden>앱으로 설치</button>
+      <p>과거 통계일 뿐이며 투자 권유가 아닙니다.</p>
+    </div>
+  </aside>
+  <main>
+    <header class="top">
+      <div><h1 id="title">홈</h1><small id="asof">불러오는 중</small></div>
+      <div class="top-actions">
+        <button class="icon-btn" data-act="refresh" title="새로고침" aria-label="새로고침">⟳</button>
+        <button class="icon-btn mobile-only" data-act="settings" title="보유 종목 설정" aria-label="보유 종목 설정">⚙</button>
+      </div>
+    </header>
+    <div id="view" class="view"></div>
+  </main>
+  <nav class="tabbar" id="nav-tab"></nav>
+</div>
+<dialog id="dlg"><div id="dlg-body"></div></dialog>
+<script src="app.js"></script>
+</body>
+</html>
