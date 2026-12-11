@@ -25,6 +25,7 @@ function won(v) {
   if (v >= 1e4) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만 원';
   return Math.round(v).toLocaleString('ko-KR') + '원';
 }
+const ko = (t, en) => (S.ko && S.ko[t]) || en || t;
 const isDesk = () => matchMedia('(min-width: 960px)').matches;
 
 /* ---------- data ---------- */
@@ -32,7 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json')]);
+  const [d, l, p, s, k] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json')]);
+  S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
   if (d) for (const row of d.stocks) { const o = {}; d.cols.forEach((c, i) => (o[c] = row[i])); S.byT[o.ticker] = o; }
   if (p) for (const r of p.stocks) S.predT[r[0]] = { p20: r[3], p60: r[4] };
@@ -77,7 +79,7 @@ function flagPill(f) {
 }
 function stockRow(o, rk, right) {
   return `<div class="row" data-t="${esc(o.ticker)}"><div class="rk">${rk}</div>
-    <div class="nm"><b>${esc(o.ticker)}</b> ${flagPill(o.flag)}<small>${esc(o.name)} · ${esc(o.sector)}</small></div>
+    <div class="nm"><b>${esc(ko(o.ticker, o.name))}</b> ${flagPill(o.flag)}<small>${esc(o.ticker)} · ${esc(o.sector)}</small></div>
     <div class="rt">${right}</div></div>`;
 }
 
@@ -103,13 +105,25 @@ function vHome() {
     : `<div class="banner ok">내 보유 종목에 폭락 표시가 없어요. 규칙상 할 일 없음.</div>`}
     <p class="note">모멘텀 상위 50 안 폭락 표시: ${d.alerts.length ? esc(d.alerts.join(', ')) : '없음'}</p>
     <p class="note">다음 교체: 2027년 3월 초</p></section>`;
+  // momentum 5 by the rule
+  const ranked = Object.values(S.byT).filter((o) => o.rank).sort((a, b) => a.rank - b.rank);
+  const ok = ranked.filter((o) => !(o.flag || '').startsWith('제외'));
+  const five = ok.slice(0, 5), wait = ok.slice(5, 10), held = new Set(H.tickers);
+  const DAYS = ['월', '화', '수', '목', '금'];
+  h += `<section class="card"><h2>모멘텀 5종목 <small>규칙 기준 · ${esc(d.date)} 종가 · 폭락 표시 종목 제외</small></h2>
+    ${isDesk() ? '' : '<div class="rows">' + five.map((o, i) => stockRow(o, DAYS[i], `${sp(o.r6m)}<small>${Math.round(o.rank)}위 · ${held.size ? (held.has(o.ticker) ? '보유 중' : '보유 안 함') : '6개월'}</small>`)).join('') + '</div>'}
+    <div class="tbl-wrap desk-only"><table><thead><tr><th>요일</th><th>종목</th><th>업종</th><th class="r">순위</th><th class="r">6개월</th><th class="r">12개월(1달 제외)</th><th class="r">고점 대비</th><th class="r">AI 60일</th><th>내 보유</th></tr></thead><tbody>` +
+    five.map((o, i) => `<tr data-t="${esc(o.ticker)}"><td>${DAYS[i]}</td><td><b>${esc(ko(o.ticker, o.name))}</b> <span class="mute">${esc(o.ticker)}</span></td><td>${esc(o.sector)}</td><td class="r">${Math.round(o.rank)}</td><td class="r">${sp(o.r6m)}</td><td class="r">${sp(o.r12m_skip1m)}</td><td class="r">${pct(o.off_high)}</td><td class="r">${pc0((S.predT[o.ticker] || {}).p60)}</td><td>${held.size ? (held.has(o.ticker) ? '<span class="pill">보유 중</span>' : '<span class="pill warn">없음</span>') : '–'}</td></tr>`).join('') +
+    `</tbody></table></div>
+    <p class="note">대기 순서: ${wait.map((o) => esc(ko(o.ticker, o.name)) + ' (' + Math.round(o.rank) + '위)').join(' → ')}</p>
+    <p class="note">순위는 매일 바뀌어요. 규칙상 교체는 3개월마다(다음: 2027년 3월 초) 이 목록으로 맞추고, 중간에는 폭락 표시가 뜬 종목만 대기 1순위로 바꿔요.</p></section>`;
   // holdings
   h += `<section class="card c6"><h2>내 보유 종목 <small><a href="#" data-act="settings">편집</a></small></h2>`;
   if (!H.tickers.length) h += `<div class="empty">보유 종목을 아직 넣지 않았어요.<br><button class="btn ghost" data-act="settings" style="margin-top:10px">종목 넣기</button><br><small>이 브라우저에만 저장돼요.</small></div>`;
   else {
     h += `<div class="rows">` + H.tickers.map((t) => {
       const o = S.byT[t] || { ticker: t, name: '', sector: '' }; const p = S.predT[t];
-      return `<div class="hold" data-t="${esc(t)}"><div><b>${esc(t)}</b> <small class="mute">${esc(o.name || '')}</small></div>
+      return `<div class="hold" data-t="${esc(t)}"><div><b>${esc(ko(t, o.name))}</b> <small class="mute">${esc(t)}</small></div>
         <div class="num" style="text-align:right">${sp(todayChg(t))}</div>
         <div class="meta"><span class="pill">순위 ${o.rank ? Math.round(o.rank) : '–'}</span><span class="pill">고점 대비 ${pct(o.off_high)}</span>
         ${p ? `<span class="pill">AI 60일 SPY 이길 확률 ${pc0(p.p60)}</span>` : ''}${flagPill(o.flag)}
@@ -122,7 +136,7 @@ function vHome() {
   h += `<section class="card c6"><h2>${live ? '오늘 크게 움직인 종목' : '±5% 넘게 움직인 종목'} <small>${mv.length}개 · 이름을 누르면 상세</small></h2><div class="rows">` +
     (mv.length ? mv.map((m) => {
       const c = live ? m.chg : m.r1d; const why = live ? (m.cats.length ? m.cats.join(', ') : m.news ? `기사 ${m.news}건` : '뉴스 없음') : m.news;
-      return `<div class="row" data-t="${esc(m.ticker)}"><div class="rk">${S.byT[m.ticker] && S.byT[m.ticker].rank ? Math.round(S.byT[m.ticker].rank) : ''}</div><div class="nm"><b>${esc(m.ticker)}</b><small>${esc([m.name || (S.byT[m.ticker] || {}).name, why].filter(Boolean).join(' · '))}</small></div>
+      return `<div class="row" data-t="${esc(m.ticker)}"><div class="rk">${S.byT[m.ticker] && S.byT[m.ticker].rank ? Math.round(S.byT[m.ticker].rank) : ''}</div><div class="nm"><b>${esc(ko(m.ticker, m.name))}</b><small>${esc([m.ticker, why].filter(Boolean).join(' · '))}</small></div>
         <div class="rt">${sp(c)}<small><a href="https://finance.yahoo.com/quote/${encodeURIComponent(m.ticker.replace('-', '.'))}/news" target="_blank" rel="noopener" onclick="event.stopPropagation()">뉴스 보기</a></small></div></div>`;
     }).join('') : '<div class="empty">없음</div>') + `</div></section>`;
   // sectors
@@ -136,19 +150,19 @@ function vMomentum() {
   const d = S.daily; if (!d) return noData();
   let list = Object.values(S.byT).filter((o) => o.rank);
   const q = S.q.trim().toUpperCase();
-  if (q) list = list.filter((o) => o.ticker.includes(q) || (o.name || '').toUpperCase().includes(q) || (o.sector || '').includes(S.q.trim()));
+  if (q) list = list.filter((o) => o.ticker.includes(q) || (o.name || '').toUpperCase().includes(q) || ko(o.ticker).includes(S.q.trim()) || (o.sector || '').includes(S.q.trim()));
   const k = S.sort.key, dir = S.sort.dir;
   const val = (o) => (k === 'p60' ? (S.predT[o.ticker] || {}).p60 : k === 'today' ? todayChg(o.ticker) : o[k]);
   list.sort((a, b) => ((val(a) ?? -1e9) > (val(b) ?? -1e9) ? 1 : -1) * dir);
   if (!q) list = list.slice(0, S.momN);
   let h = `<section class="card"><h2>모멘텀 순위 <small>6·9·12개월 상승 흐름 점수, ${esc(d.date)}</small></h2>
-    <div style="display:grid;gap:10px;margin-bottom:6px"><input class="search" id="q" placeholder="종목, 이름, 업종 검색 (예: NVDA, 헬스케어)" value="${esc(S.q)}">
+    <div style="display:grid;gap:10px;margin-bottom:6px"><input class="search" id="q" placeholder="종목 검색 (예: 엔비디아, NVDA, 헬스케어)" value="${esc(S.q)}">
     <div class="seg">${[20, 50, 500].map((n) => `<button data-mom="${n}" class="${S.momN === n ? 'on' : ''}">${n === 500 ? '전체' : '상위 ' + n}</button>`).join('')}
     <span class="mute" style="font-size:12.5px;align-self:center">상위 5위 = 다음 교체 후보 · 대기: 6~10위</span></div></div>`;
   if (isDesk()) {
     const cols = [['rank', '순위', 1], ['ticker', '종목', 0], ['sector', '업종', 0], ['today', '오늘', 1], ['r1m', '1개월', 1], ['r6m', '6개월', 1], ['r12m_skip1m', '12개월(최근1달 제외)', 1], ['off_high', '고점 대비', 1], ['rank_change_5d', '5일 순위 변화', 1], ['p60', 'AI 60일', 1], ['flag', '표시', 0]];
     h += `<div class="tbl-wrap"><table><thead><tr>${cols.map(([c, t, r]) => `<th class="${r ? 'r' : ''}" data-sort="${c}">${t}${k === c ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
-      list.map((o) => `<tr data-t="${esc(o.ticker)}"><td class="r">${Math.round(o.rank)}</td><td><b>${esc(o.ticker)}</b> <span class="mute">${esc(o.name)}</span></td><td>${esc(o.sector)}</td>
+      list.map((o) => `<tr data-t="${esc(o.ticker)}"><td class="r">${Math.round(o.rank)}</td><td><b>${esc(ko(o.ticker, o.name))}</b> <span class="mute">${esc(o.ticker)}</span></td><td>${esc(o.sector)}</td>
         <td class="r">${sp(todayChg(o.ticker))}</td><td class="r">${sp(o.r1m)}</td><td class="r">${sp(o.r6m)}</td><td class="r">${sp(o.r12m_skip1m)}</td><td class="r">${pct(o.off_high)}</td>
         <td class="r">${o.rank_change_5d ? (o.rank_change_5d > 0 ? '▲' : '▼') + Math.abs(Math.round(o.rank_change_5d)) : '–'}</td><td class="r">${pc0((S.predT[o.ticker] || {}).p60)}</td><td>${flagPill(o.flag)}</td></tr>`).join('') +
       `</tbody></table></div>`;
@@ -248,7 +262,7 @@ function vStats() {
     `</tbody></table></div><p class="note">가격 사건은 2016~2026, 뉴스 사건은 2026-04-29부터. "이긴 비율" 50%면 우연과 같아요.</p></section>`;
   h += `<section class="card c6"><h2>모멘텀 변화</h2><p>상위 50 진입: <b>${esc(d.entered.join(', ') || '없음')}</b></p><p>상위 50 이탈: <b>${esc(d.exited.join(', ') || '없음')}</b></p></section>`;
   h += `<section class="card c6"><h2>최근 10일 사건 <small>${d.events.length}건</small></h2><div class="rows">` +
-    d.events.slice(0, 40).map((e) => `<div class="row" data-t="${esc(e.ticker)}"><div class="rk" style="font-size:11px">${esc(e.date.slice(5))}</div><div class="nm"><b>${esc(e.ticker)}</b><small>${esc(e.ko)}${e.detail ? ' · ' + esc(e.detail) : ''}</small></div><div></div></div>`).join('') + `</div></section>`;
+    d.events.slice(0, 40).map((e) => `<div class="row" data-t="${esc(e.ticker)}"><div class="rk" style="font-size:11px">${esc(e.date.slice(5))}</div><div class="nm"><b>${esc(ko(e.ticker))}</b><small>${esc(e.ticker)} · ${esc(e.ko)}${e.detail ? ' · ' + esc(e.detail) : ''}</small></div><div></div></div>`).join('') + `</div></section>`;
   return h;
 }
 
@@ -257,7 +271,7 @@ function noData() { return `<section class="card"><div class="empty">데이터�
 /* ---------- detail ---------- */
 async function detail(t) {
   const o = S.byT[t] || { ticker: t, name: '', sector: '' }; const p = S.predT[t];
-  openDlg(`<h3>${esc(t)} <small class="mute" style="font-size:14px">${esc(o.name)}</small></h3><p class="mute" style="margin:0 0 12px">${esc(o.sector)} ${o.sub_industry ? '· ' + esc(o.sub_industry) : ''}</p><div id="dchart" class="empty">차트 불러오는 중</div>
+  openDlg(`<h3>${esc(ko(t, o.name))} <small class="mute" style="font-size:14px">${esc(t)} · ${esc(o.name)}</small></h3><p class="mute" style="margin:0 0 12px">${esc(o.sector)} ${o.sub_industry ? '· ' + esc(o.sub_industry) : ''}</p><div id="dchart" class="empty">차트 불러오는 중</div>
     <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:12px">
     <div class="kpi"><div class="l">오늘</div><div class="v" style="font-size:19px">${sp(todayChg(t))}</div></div>
     <div class="kpi"><div class="l">모멘텀 순위</div><div class="v num" style="font-size:19px">${o.rank ? Math.round(o.rank) : '–'}</div></div>
@@ -271,7 +285,7 @@ async function detail(t) {
   if (!c || !c.c[t]) { el.textContent = '차트 데이터 없음'; return; }
   const norm = (a) => { const b = a.find((x) => x != null); return a.map((x) => (x == null ? null : (x / b) * 100)); };
   el.className = ''; el.innerHTML = lineChart([{ v: norm(c.c.SPY || []), color: '#1C1C1E', w: 1.5 }, { v: norm(c.c[t]), color: '#007AFF', w: 2.2 }], { h: 170, base: 100 }) +
-    legend([['#007AFF', t], ['#1C1C1E', 'SPY']]) + `<p class="note">${esc(c.dates[0])} ~ ${esc(c.dates[c.dates.length - 1])}, 시작 = 100</p>`;
+    legend([['#007AFF', ko(t)], ['#1C1C1E', 'SPY']]) + `<p class="note">${esc(c.dates[0])} ~ ${esc(c.dates[c.dates.length - 1])}, 시작 = 100</p>`;
 }
 
 /* ---------- settings ---------- */
