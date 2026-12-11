@@ -1,6 +1,4 @@
 {
-  "holdings": ["CRL", "MPC", "RVTY", "TGT", "VTRS"],
-  "standby": ["VLO", "SWK", "BBY", "LH", "BDX"],
-  "plan": "SPY 80% (매일 4,000원) + 모멘텀 5종목 20% (요일별 1,000원). 3개월마다 교체, 다음 교체 2027년 3월 초",
-  "weekday_order": {"월": "CRL", "화": "MPC", "수": "RVTY", "목": "TGT", "금": "VTRS"}
+  "extra": ["SPY", "QQQ", "BRK-B"],
+  "note": "보유 종목은 이 저장소에 두지 않아요. 홈페이지 설정에서 입력하면 내 브라우저에만 저장돼요."
 }

@@ -1,0 +1,38 @@
+name: weekly-ai
+on:
+  schedule:
+    - cron: "23 0 * * 6"   # Saturday 00:23 UTC = 09:23 KST
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: stockstats
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: features, training, predictions
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -m stockstats.train
+      - name: save features and predictions
+        run: |
+          git config user.name "stock-stats bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/features data/predictions
+          git diff --cached --quiet || git commit -q -m "weekly ai $(date -u +%F)"
+          git pull -q --rebase && git push -q
+      - uses: ./.github/actions/publish

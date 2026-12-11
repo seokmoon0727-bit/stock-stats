@@ -108,18 +108,23 @@ def load_news(tickers, since):
 
 
 def store_news(items):
-    """Append new articles to data/news/YYYY-MM.jsonl (dedupe by id). Returns all stored rows of the last 40 days."""
-    seen = set(); old = []
-    for f in sorted(os.listdir(D("data", "news")))[-3:]:
-        for l in open(D("data", "news", f), encoding="utf-8"):
-            x = json.loads(l); seen.add(x["id"]); old.append(x)
-    new = [x for x in items if x["id"] not in seen]
-    for x in new:
-        f = D("data", "news", x["t"][:7] + ".jsonl")
-        with open(f, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(x, ensure_ascii=False) + "\n")
-    log(f"news: {len(items)} fetched, {len(new)} new")
-    return old + new
+    """News text is kept encrypted in the vault (one file per month, news-YYYY-MM.jsonl), never in the public repo.
+    Appends new articles (dedupe by id) and returns the stored rows of the last three months."""
+    from stockstats import vault
+    months = sorted({x["t"][:7] for x in items} | {dt.date.today().strftime("%Y-%m")})
+    have = [n for n in vault.names() if n.startswith("news-")]
+    want = sorted(set(have[-3:]) | {f"news-{m}.jsonl" for m in months})
+    rows, total_new = [], 0
+    for n in want:
+        raw = vault.get(n); cur = [json.loads(l) for l in raw.decode().splitlines()] if raw else []
+        seen = {x["id"] for x in cur}
+        new = [x for x in items if x["t"][:7] == n[5:12] and x["id"] not in seen]
+        if new:
+            cur += new; total_new += len(new)
+            vault.put(n, "\n".join(json.dumps(x, ensure_ascii=False) for x in cur).encode())
+        rows += cur
+    log(f"news: {len(items)} fetched, {total_new} new")
+    return rows
 
 
 def news_by_day(articles, idx, universe):
@@ -144,9 +149,9 @@ def news_by_day(articles, idx, universe):
 
 # ---------------------------------------------------------------- main
 def main(offline=None):
-    os.makedirs(D("data", "news"), exist_ok=True); os.makedirs(D("data", "snapshots"), exist_ok=True)
+    os.makedirs(D("reports", "daily"), exist_ok=True); os.makedirs(D("data", "snapshots"), exist_ok=True)
     U = sp500_list(); tickers = sorted(set(U.ticker))
-    hold = CFG["holdings"]; extra = sorted(set(hold + CFG["standby"] + ["SPY", "QQQ"]) - set(tickers))
+    extra = sorted(set(CFG.get("extra", ["SPY", "QQQ", "BRK-B"])) - set(tickers))
     if offline:
         px = pd.read_pickle(offline[0]); px = px[[c for c in tickers + extra if c in px.columns]].iloc[-430:]
         articles = [json.loads(l) for l in open(offline[1], encoding="utf-8")]
@@ -184,7 +189,7 @@ def main(offline=None):
     snap["name"] = info.name.reindex(snap.index)
     snap["sector"] = info.sector.map(rules.SECTOR_KO).reindex(snap.index)
     snap["sub_industry"] = info.sub_industry.reindex(snap.index)
-    N = news_by_day(articles, px.index, set(members) | set(hold))
+    N = news_by_day(articles, px.index, set(members))
     last30 = N[N.date > px.index[-22]] if len(N) else N
     agg = last30.groupby("ticker").agg(news_30d=("good", "size"), good_30d=("good", "sum"), bad_30d=("bad", "sum")) if len(N) else pd.DataFrame()
     snap = snap.join(agg).fillna({"news_30d": 0, "good_30d": 0, "bad_30d": 0})
@@ -250,25 +255,15 @@ def main(offline=None):
                                      r12m=("r12m_skip1m", "median"), above_200d=("above_200d", "mean")).sort_values("r12m", ascending=False)
     breadth = (S.iloc[-1] > S.iloc[-50:].mean()).mean()
     spy_dd = spy.iloc[-1] / spy.iloc[-252:].max() - 1
-    hold_rows = []
-    for t in hold:
-        if t not in px.columns:
-            continue
-        row = dict(ticker=t, r1d=px[t].iloc[-1] / px[t].iloc[-2] - 1, r5d=px[t].iloc[-1] / px[t].iloc[-6] - 1,
-                   off_high=px[t].iloc[-1] / px[t].iloc[-252:].max() - 1,
-                   rank=snap["rank"].get(t, np.nan), flag=snap.flag.get(t, ""), news_today=snap.news_today.get(t, "뉴스 없음"),
-                   good_30d=snap.good_30d.get(t, 0), bad_30d=snap.bad_30d.get(t, 0))
-        hold_rows.append(row)
-    H = pd.DataFrame(hold_rows)
-    alerts = [f"{x.ticker}: {x.flag}" for x in H.itertuples() if str(x.flag).startswith("제외")]
-    alerts += [f"{x.ticker}: 하루 {x.r1d:+.1%}" for x in H.itertuples() if abs(x.r1d) >= 0.08]
+    top50 = snap[snap["rank"] <= 50]
+    alerts = [f"{t}: {x.flag}" for t, x in top50.iterrows() if str(x.flag).startswith("제외")]
     heads = {}
     if len(today_news):
         for t, g in today_news.groupby("ticker"):
             heads[t] = g.headline.drop_duplicates().head(3).tolist()
 
     # ---------------- charts
-    charts = make_charts(px, spy, snap, sec, hold, d)
+    charts = make_charts(px, spy, snap, sec, snap.head(5).index.tolist(), d)
 
     # ---------------- report
     pct = lambda v: "" if pd.isna(v) else f"{v:+.1%}"
@@ -277,10 +272,8 @@ def main(offline=None):
         L += ["> 새 거래일 데이터가 없어요(휴장이거나 이미 처리한 날). 숫자는 직전 거래일 기준이에요.", ""]
     L += ["## 시장", f"- SPY 하루 {pct(spy.iloc[-1] / spy.iloc[-2] - 1)}, 5일 {pct(spy.iloc[-1] / spy.iloc[-6] - 1)}, 52주 고점 대비 {pct(spy_dd)}",
           f"- 50일선 위 종목 비율 {breadth:.0%} (15% 아래면 '시장 전체 폭락' 신호)", ""]
-    L += ["## 내 보유 종목 점검", "| 종목 | 하루 | 5일 | 고점 대비 | 모멘텀 순위 | 표시 | 오늘 뉴스 | 30일 호재/악재 |", "|---|---|---|---|---|---|---|---|"]
-    for x in H.itertuples():
-        L.append(f"| {x.ticker} | {pct(x.r1d)} | {pct(x.r5d)} | {pct(x.off_high)} | {'' if pd.isna(x.rank) else int(x.rank)} | {x.flag} | {x.news_today} | {int(x.good_30d)}/{int(x.bad_30d)} |")
-    L += ["", "**알림:** " + ("; ".join(alerts) if alerts else "없음 (규칙상 할 일 없음)"), ""]
+    L += ["**모멘텀 상위 50 안의 폭락 표시:** " + ("; ".join(alerts) if alerts else "없음"), ""]
+    L += ["> 내 보유 종목 점검은 홈페이지에서 봐요(보유 종목은 내 브라우저에만 저장).", ""]
     L += [f"## 오늘 ±5% 넘게 움직인 종목 ({len(movers)}개)", "| 종목 | 이름 | 업종 | 하루 | 모멘텀 순위 | 뉴스 사유(키워드) |", "|---|---|---|---|---|---|"]
     for t, x in movers.iterrows():
         L.append(f"| {t} | {x['name']} | {x.sector} | {pct(x.r1d)} | {int(x['rank']) if pd.notna(x['rank']) else ''} | {x.news_today} |")
@@ -305,14 +298,16 @@ def main(offline=None):
     open(D("reports", "latest.md"), "w", encoding="utf-8").write(md)
     open(D("reports", "daily", f"{d.date()}.md"), "w", encoding="utf-8").write(md.replace("](charts/", "](../charts/"))
     summary = dict(date=str(d.date()), new_trading_day=new_day, spy=dict(r1d=spy.iloc[-1] / spy.iloc[-2] - 1, r5d=spy.iloc[-1] / spy.iloc[-6] - 1, off_high=spy_dd),
-                   breadth=breadth, holdings=H.to_dict("records"), alerts=alerts,
-                   movers=[dict(ticker=t, name=x["name"], sector=x.sector, r1d=x.r1d, rank=x["rank"], news=x.news_today, headlines=heads.get(t, []))
+                   breadth=breadth, alerts=alerts,
+                   movers=[dict(ticker=t, name=x["name"], sector=x.sector, r1d=x.r1d, rank=x["rank"], news=x.news_today)
                            for t, x in movers.iterrows()],
                    momentum_entered=entered, momentum_exited=exited, top15=snap.head(15).index.tolist(),
                    sectors=sec.round(4).reset_index().to_dict("records"),
                    stats_seed=st_seed.round(4).reset_index().to_dict("records"), stats_live=st_live.round(4).reset_index().to_dict("records"))
     json.dump(summary, open(D("data", "latest_summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     state["last_date"] = str(d.date()); json.dump(state, open(state_f, "w"))
+    from stockstats import site_export
+    site_export.write_daily(px, spy, snap, sec, live, st_seed, st_live, movers, heads, entered, exited, breadth, spy_dd, alerts, d, U)
     log("done")
 
 
@@ -326,14 +321,14 @@ def make_charts(px, spy, snap, sec, hold, d):
             plt.rcParams["font.family"] = f; break
     plt.rcParams["axes.unicode_minus"] = False
     os.makedirs(D("reports", "charts"), exist_ok=True); names = []
-    # 1 holdings vs SPY, 3 months
+    # 1 top-5 momentum vs SPY, 3 months
     fig, ax = plt.subplots(figsize=(8, 4.2))
     w = px.iloc[-63:]
     for t in hold + ["SPY"]:
         if t in w:
             ax.plot(w.index, w[t] / w[t].iloc[0] * 100, lw=2.4 if t == "SPY" else 1.4, color="black" if t == "SPY" else None, label=t)
-    ax.axhline(100, color="gray", lw=0.6); ax.set_title(f"보유 종목 vs SPY, 최근 3개월 (시작=100) · {d.date()}"); ax.legend(ncol=6, fontsize=8)
-    fig.tight_layout(); fig.savefig(D("reports", "charts", "holdings.png"), dpi=110); plt.close(fig); names.append("holdings")
+    ax.axhline(100, color="gray", lw=0.6); ax.set_title(f"모멘텀 상위 5 vs SPY, 최근 3개월 (시작=100) · {d.date()}"); ax.legend(ncol=6, fontsize=8)
+    fig.tight_layout(); fig.savefig(D("reports", "charts", "top5.png"), dpi=110); plt.close(fig); names.append("top5")
     # 2 sector momentum
     fig, ax = plt.subplots(figsize=(8, 4.2))
     s = sec.sort_values("r12m")

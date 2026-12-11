@@ -5,11 +5,16 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
-concurrency: daily-stats
+  pages: write
+  id-token: write
+concurrency:
+  group: stockstats
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    environment: github-pages
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,6 +27,7 @@ jobs:
         env:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: python -m stockstats.daily
       - name: save results
         run: |
@@ -29,4 +35,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data reports
           git diff --cached --quiet || git commit -q -m "daily stats $(date -u +%F)"
-          git push -q
+          git pull -q --rebase && git push -q
+      - uses: ./.github/actions/publish

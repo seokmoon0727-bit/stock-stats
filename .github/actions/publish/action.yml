@@ -1,0 +1,18 @@
+name: publish web app
+description: Upload fresh public/data/*.json to the site-data release, assemble site/ + all data, deploy GitHub Pages.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release view site-data >/dev/null 2>&1 || gh release create site-data -t "site data" -n "Data files of the web app (public, refreshed automatically)." --latest=false
+        ls public/data/*.json >/dev/null 2>&1 && gh release upload site-data public/data/*.json --clobber
+        rm -rf _site && mkdir -p _site && cp -r site/. _site/
+        gh release download site-data -D _site/data --clobber || true
+        ls -la _site/data
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: _site
+    - uses: actions/deploy-pages@v4

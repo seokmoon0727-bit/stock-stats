@@ -1,0 +1,28 @@
+name: backfill-news (one time)
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "first day"
+        default: "2026-04-29"
+permissions:
+  contents: write
+concurrency:
+  group: stockstats
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -m stockstats.backfill_news ${{ inputs.since }}
