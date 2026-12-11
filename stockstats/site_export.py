@@ -14,10 +14,30 @@ def _num(v, nd=4):
     return round(float(v), nd)
 
 
+def _clean(v):
+    """Make everything valid JSON: NaN/inf -> null, numpy -> plain numbers."""
+    if isinstance(v, dict):
+        return {str(k): _clean(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_clean(x) for x in v]
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        return float(v) if np.isfinite(v) else None
+    if v is None or isinstance(v, str):
+        return v
+    try:
+        return None if pd.isna(v) else str(v)
+    except (TypeError, ValueError):
+        return str(v)
+
+
 def dump(name, obj):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), default=lambda v: _num(v))
+        json.dump(_clean(obj), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def write_daily(px, spy, snap, sec, live, st_seed, st_live, movers, heads, entered, exited, breadth, spy_dd, alerts, d, U):
