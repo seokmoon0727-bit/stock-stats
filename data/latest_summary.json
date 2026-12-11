@@ -16,7 +16,7 @@
    "rank": 4.0,
    "flag": "",
    "news_today": "뉴스 없음",
-   "good_30d": 0.0,
+   "good_30d": 2.0,
    "bad_30d": 0.0
   },
   {
@@ -28,7 +28,7 @@
    "flag": "",
    "news_today": "뉴스 없음",
    "good_30d": 0.0,
-   "bad_30d": 0.0
+   "bad_30d": 3.0
   },
   {
    "ticker": "RVTY",
@@ -49,8 +49,8 @@
    "rank": 15.0,
    "flag": "",
    "news_today": "뉴스 없음",
-   "good_30d": 0.0,
-   "bad_30d": 0.0
+   "good_30d": 1.0,
+   "bad_30d": 1.0
   },
   {
    "ticker": "VTRS",
@@ -60,7 +60,7 @@
    "rank": 20.0,
    "flag": "",
    "news_today": "뉴스 없음",
-   "good_30d": 0.0,
+   "good_30d": 2.0,
    "bad_30d": 0.0
   }
  ],
