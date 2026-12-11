@@ -88,7 +88,32 @@ function vHome() {
   const H = loadHold(); const live = liveOn();
   const spyC = live ? S.live.spy.chg : d.spy.r1d;
   const up = live ? S.live.up_ratio : null;
-  let h = `<section class="card c8"><h2>시장 <small>${live ? '오늘 장중' : '직전 거래일'}</small></h2><div class="kpis">
+  // holdings
+  let hh = `<section class="card c6"><h2>지금 내 5종목 현황 <small>${live ? '오늘 장중' : esc(d.date) + ' 종가'} · <a href="#" data-act="settings">편집</a></small></h2>`;
+  if (!H.tickers.length) hh += `<div class="empty">보유 종목을 아직 넣지 않았어요.<br><button class="btn ghost" data-act="settings" style="margin-top:10px">종목 넣기</button><br><small>이 브라우저에만 저장돼요.</small></div>`;
+  else {
+    hh += `<div class="rows">` + H.tickers.map((t) => {
+      const o = S.byT[t] || { ticker: t, name: '', sector: '' }; const p = S.predT[t];
+      return `<div class="hold" data-t="${esc(t)}"><div><b>${esc(ko(t, o.name))}</b> <small class="mute">${esc(t)}</small></div>
+        <div class="num" style="text-align:right">${sp(todayChg(t))}</div>
+        <div class="meta"><span class="pill">순위 ${o.rank ? Math.round(o.rank) : '–'}</span><span class="pill">고점 대비 ${pct(o.off_high)}</span>
+        ${p ? `<span class="pill">AI 60일 SPY 이길 확률 ${pc0(p.p60)}</span>` : ''}${flagPill(o.flag)}
+        <span class="pill">${esc(o.news_today || '')}</span></div></div>`;
+    }).join('') + `</div>`;
+  }
+  hh += `</section>`;
+  // current momentum top 5 by the rule
+  const ranked = Object.values(S.byT).filter((o) => o.rank).sort((a, b) => a.rank - b.rank);
+  const okr = ranked.filter((o) => !(o.flag || '').startsWith('제외'));
+  const five = okr.slice(0, 5), wait = okr.slice(5, 10), held = new Set(H.tickers);
+  const tt = `<section class="card c6"><h2>현재 모멘텀 상위 5 추천 <small>규칙 기준 · ${esc(d.date)} 종가</small></h2><div class="rows">` +
+    five.map((o) => `<div class="hold" data-t="${esc(o.ticker)}"><div><b>${Math.round(o.rank)}. ${esc(ko(o.ticker, o.name))}</b> <small class="mute">${esc(o.ticker)} · ${esc(o.sector)}</small></div>
+      <div class="num" style="text-align:right">${sp(o.r6m)}<small class="mute" style="display:block;font-size:11.5px">6개월</small></div>
+      <div class="meta"><span class="pill">12개월 ${pct(o.r12m_skip1m)}</span><span class="pill">고점 대비 ${pct(o.off_high)}</span><span class="pill">AI 60일 ${pc0((S.predT[o.ticker] || {}).p60)}</span>
+      ${held.size ? (held.has(o.ticker) ? '<span class="pill hot">보유 중</span>' : '<span class="pill warn">미보유</span>') : ''}</div></div>`).join('') +
+    `</div><p class="note">대기: ${wait.map((o) => esc(ko(o.ticker, o.name))).join(' → ')}</p>
+    <p class="note">폭락 표시 종목은 빼고 뽑아요. 순위는 매일 바뀌고, 규칙상 이 목록으로 맞추는 건 3개월마다예요(다음: 2027년 3월 초).</p></section>`;
+  let h = hh + tt + `<section class="card c8"><h2>시장 <small>${live ? '오늘 장중' : '직전 거래일'}</small></h2><div class="kpis">
     <div class="kpi"><div class="l">SPY</div><div class="v">${sp(spyC)}</div><div class="s">5일 ${pct(d.spy.r5d)}</div></div>
     <div class="kpi"><div class="l">고점 대비</div><div class="v num">${pct(d.spy.off_high)}</div><div class="s">52주 최고가 기준</div></div>
     <div class="kpi"><div class="l">${live ? '오른 종목 비율' : '50일선 위 종목'}</div><div class="v num">${pc0(live ? up : d.breadth)}</div><div class="s">${live ? 'S&P 500 안에서' : '15% 아래면 시장 전체 폭락 신호'}</div></div>
@@ -105,32 +130,6 @@ function vHome() {
     : `<div class="banner ok">내 보유 종목에 폭락 표시가 없어요. 규칙상 할 일 없음.</div>`}
     <p class="note">모멘텀 상위 50 안 폭락 표시: ${d.alerts.length ? esc(d.alerts.join(', ')) : '없음'}</p>
     <p class="note">다음 교체: 2027년 3월 초</p></section>`;
-  // momentum 5 by the rule
-  const ranked = Object.values(S.byT).filter((o) => o.rank).sort((a, b) => a.rank - b.rank);
-  const ok = ranked.filter((o) => !(o.flag || '').startsWith('제외'));
-  const five = ok.slice(0, 5), wait = ok.slice(5, 10), held = new Set(H.tickers);
-  const DAYS = ['월', '화', '수', '목', '금'];
-  h += `<section class="card"><h2>모멘텀 5종목 <small>규칙 기준 · ${esc(d.date)} 종가 · 폭락 표시 종목 제외</small></h2>
-    ${isDesk() ? '' : '<div class="rows">' + five.map((o, i) => stockRow(o, DAYS[i], `${sp(o.r6m)}<small>${Math.round(o.rank)}위 · ${held.size ? (held.has(o.ticker) ? '보유 중' : '보유 안 함') : '6개월'}</small>`)).join('') + '</div>'}
-    <div class="tbl-wrap desk-only"><table><thead><tr><th>요일</th><th>종목</th><th>업종</th><th class="r">순위</th><th class="r">6개월</th><th class="r">12개월(1달 제외)</th><th class="r">고점 대비</th><th class="r">AI 60일</th><th>내 보유</th></tr></thead><tbody>` +
-    five.map((o, i) => `<tr data-t="${esc(o.ticker)}"><td>${DAYS[i]}</td><td><b>${esc(ko(o.ticker, o.name))}</b> <span class="mute">${esc(o.ticker)}</span></td><td>${esc(o.sector)}</td><td class="r">${Math.round(o.rank)}</td><td class="r">${sp(o.r6m)}</td><td class="r">${sp(o.r12m_skip1m)}</td><td class="r">${pct(o.off_high)}</td><td class="r">${pc0((S.predT[o.ticker] || {}).p60)}</td><td>${held.size ? (held.has(o.ticker) ? '<span class="pill">보유 중</span>' : '<span class="pill warn">없음</span>') : '–'}</td></tr>`).join('') +
-    `</tbody></table></div>
-    <p class="note">대기 순서: ${wait.map((o) => esc(ko(o.ticker, o.name)) + ' (' + Math.round(o.rank) + '위)').join(' → ')}</p>
-    <p class="note">순위는 매일 바뀌어요. 규칙상 교체는 3개월마다(다음: 2027년 3월 초) 이 목록으로 맞추고, 중간에는 폭락 표시가 뜬 종목만 대기 1순위로 바꿔요.</p></section>`;
-  // holdings
-  h += `<section class="card c6"><h2>내 보유 종목 <small><a href="#" data-act="settings">편집</a></small></h2>`;
-  if (!H.tickers.length) h += `<div class="empty">보유 종목을 아직 넣지 않았어요.<br><button class="btn ghost" data-act="settings" style="margin-top:10px">종목 넣기</button><br><small>이 브라우저에만 저장돼요.</small></div>`;
-  else {
-    h += `<div class="rows">` + H.tickers.map((t) => {
-      const o = S.byT[t] || { ticker: t, name: '', sector: '' }; const p = S.predT[t];
-      return `<div class="hold" data-t="${esc(t)}"><div><b>${esc(ko(t, o.name))}</b> <small class="mute">${esc(t)}</small></div>
-        <div class="num" style="text-align:right">${sp(todayChg(t))}</div>
-        <div class="meta"><span class="pill">순위 ${o.rank ? Math.round(o.rank) : '–'}</span><span class="pill">고점 대비 ${pct(o.off_high)}</span>
-        ${p ? `<span class="pill">AI 60일 SPY 이길 확률 ${pc0(p.p60)}</span>` : ''}${flagPill(o.flag)}
-        <span class="pill">${esc(o.news_today || '')}</span></div></div>`;
-    }).join('') + `</div>`;
-  }
-  h += `</section>`;
   // movers
   const mv = live ? S.live.movers : d.movers.slice().sort((a, b) => Math.abs(b.r1d) - Math.abs(a.r1d)).slice(0, 20);
   h += `<section class="card c6"><h2>${live ? '오늘 크게 움직인 종목' : '±5% 넘게 움직인 종목'} <small>${mv.length}개 · 이름을 누르면 상세</small></h2><div class="rows">` +
@@ -140,7 +139,7 @@ function vHome() {
         <div class="rt">${sp(c)}<small><a href="https://finance.yahoo.com/quote/${encodeURIComponent(m.ticker.replace('-', '.'))}/news" target="_blank" rel="noopener" onclick="event.stopPropagation()">뉴스 보기</a></small></div></div>`;
     }).join('') : '<div class="empty">없음</div>') + `</div></section>`;
   // sectors
-  h += `<section class="card"><h2>업종 흐름 <small>종목 중앙값</small></h2><div class="tbl-wrap"><table><thead><tr><th>업종</th><th class="r">하루</th><th class="r">1개월</th><th class="r">6개월</th><th class="r">12개월</th><th class="r">200일선 위</th></tr></thead><tbody>` +
+  h += `<section class="card c6"><h2>업종 흐름 <small>종목 중앙값</small></h2><div class="tbl-wrap"><table><thead><tr><th>업종</th><th class="r">하루</th><th class="r">1개월</th><th class="r">6개월</th><th class="r">12개월</th><th class="r">200일선 위</th></tr></thead><tbody>` +
     d.sectors.map((s) => `<tr><td>${esc(s.sector)}</td><td class="r">${sp(s.r1d)}</td><td class="r">${sp(s.r1m)}</td><td class="r">${sp(s.r6m)}</td><td class="r">${sp(s.r12m)}</td><td class="r">${pc0(s.above_200d)}</td></tr>`).join('') +
     `</tbody></table></div></section>`;
   return h;
