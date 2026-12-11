@@ -22,7 +22,7 @@ const cls = (x) => (x == null || isNaN(x) || x === 0 ? '' : x > 0 ? 'up' : 'down
 const sp = (x, d) => `<span class="num ${cls(x)}">${pct(x, d)}</span>`;
 function won(v) {
   if (v >= 1e8) return (v / 1e8).toFixed(2) + '억 원';
-  if (v >= 1e4) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만 원';
+  if (v >= 1e6) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만 원';
   return Math.round(v).toLocaleString('ko-KR') + '원';
 }
 const ko = (t, en) => (S.ko && S.ko[t]) || en || t;
@@ -33,7 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json')]);
+  const [d, l, p, s, k, s100] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json')]);
+  S.s100 = s100;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
   if (d) for (const row of d.stocks) { const o = {}; d.cols.forEach((c, i) => (o[c] = row[i])); S.byT[o.ticker] = o; }
@@ -214,7 +215,7 @@ const COMBOS = [
   { id: 'custom', label: '직접 조합', sub: '비율 직접 선택', w: null }
 ];
 const AMOUNTS = { lump: [1000000, 10000000, 100000000], monthly: [30000, 150000, 1000000] };
-const SIM = { combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
+const SIM = { tab: 'combo', cohort: 0, sort100: 'rank', combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
 function simRun(w, s, amount, mode) {
   const D = S.sim, n = D.months.length; let usd = 0, inv = 0, idx = 1, peak = 1, mdd = 0; const path = [];
   for (let i = s; i < n; i++) {
@@ -228,7 +229,43 @@ function simRun(w, s, amount, mode) {
   const fin = path[path.length - 1].v, yrs = (n - s) / 12;
   return { path, fin, inv, ret: fin / inv - 1, cagr: mode === 'lump' ? Math.pow(fin / inv, 1 / yrs) - 1 : null, mdd };
 }
+function simTabs() {
+  return `<section class="card" style="padding:10px 12px"><div class="seg">${[['combo', '조합 시뮬레이션'], ['top100', '상위 100 하루 1,000원씩']].map(([v, t]) => `<button data-sim="tab" data-v="${v}" class="${SIM.tab === v ? 'on' : ''}">${t}</button>`).join('')}</div></section>`;
+}
+function vSim100() {
+  const X = S.s100;
+  if (!X) return simTabs() + `<section class="card"><div class="empty">내일 아침 통계가 돌면 여기에 나와요.</div></section>`;
+  const list = [['past', X.past]].concat(X.live.map((c, i) => ['live' + i, c]));
+  const cur = list[Math.min(SIM.cohort, list.length - 1)];
+  const c = cur[1], isPast = cur[0] === 'past';
+  let h = simTabs();
+  h += `<section class="card c5"><h2>어떤 실험인가요</h2>
+    <p style="margin:0 0 10px">그날 모멘텀 순위 상위 100개 종목에 <b>각각 매일 1,000원씩</b>(하루 합계 10만 원) 넣고 3개월(63거래일) 동안 어떻게 됐는지 봐요. 비교용으로 같은 돈을 매일 SPY에 넣었을 때도 계산해요.</p>
+    <div class="seg">${list.map(([k, x], i) => `<button data-sim="cohort" data-v="${i}" class="${SIM.cohort === i ? 'on' : ''}">${k === 'past' ? '지난 3개월 (완료)' : esc(x.start) + ' 시작 ' + (x.done ? '(완료)' : '(' + x.days + '/63일)')}</button>`).join('')}</div>
+    <p class="note">진행 중 실험은 오늘(${esc(X.live.length ? X.live[X.live.length - 1].start : '')}) 시작했고 매일 아침 자동으로 업데이트돼요. 3개월이 끝나면 그날 상위 100으로 새 실험이 시작돼요. 달러 수익률 기준이며 환율 변화와 세금·수수료는 빼고 계산해요.</p></section>`;
+  const diff = c.value - c.spy_value;
+  h += `<section class="card c7"><h2>${isPast ? '지난 3개월 결과' : '진행 상황'} <small>${esc(c.start)} ~ ${esc(c.end)} · ${c.days}거래일</small></h2>
+    <div class="kpis"><div class="kpi"><div class="l">넣은 돈</div><div class="v num">${won(c.invested)}</div><div class="s">100종목 × ${c.days}일 × 1,000원</div></div>
+    <div class="kpi"><div class="l">지금 평가금액</div><div class="v num">${won(c.value)}</div><div class="s">${sp(c.ret)}</div></div>
+    <div class="kpi"><div class="l">SPY에 똑같이 넣었다면</div><div class="v num">${won(c.spy_value)}</div><div class="s ${cls(diff)}">상위 100 쪽이 ${won(Math.abs(diff))} ${diff >= 0 ? '많음' : '적음'}</div></div>
+    <div class="kpi"><div class="l">수익 난 종목</div><div class="v num">${pc0(c.win_share)}</div><div class="s">SPY보다 나은 종목 ${pc0(c.beat_spy_share)}</div></div></div>
+    <div style="margin-top:14px">${lineChart([{ v: c.line.map((x) => x[1]), color: '#8E8E93', w: 1.5, dash: true }, { v: c.line.map((x) => x[3]), color: '#1C1C1E', w: 1.6 }, { v: c.line.map((x) => x[2]), color: '#007AFF', w: 2.4, fill: true }], { h: 200 })}</div>
+    ${legend([['#007AFF', '상위 100 합계'], ['#1C1C1E', 'SPY'], ['#8E8E93', '넣은 돈']])}</section>`;
+  const st = c.stocks.slice();
+  const key = { rank: (r) => r[1], ret: (r) => -r[4], name: (r) => ko(r[0]) }[SIM.sort100];
+  st.sort((a, b) => (key(a) > key(b) ? 1 : -1));
+  h += `<section class="card"><h2>종목별 결과 <small>${st.length}종목</small></h2>
+    <div class="seg" style="margin-bottom:8px">${[['rank', '시작 순위순'], ['ret', '수익률순'], ['name', '이름순']].map(([v, t]) => `<button data-sim="sort100" data-v="${v}" class="${SIM.sort100 === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (isDesk()) {
+    h += `<div class="tbl-wrap"><table><thead><tr><th class="r">시작 순위</th><th>종목</th><th>업종</th><th class="r">넣은 돈</th><th class="r">평가금액</th><th class="r">수익률</th><th class="r">주가 변화</th><th class="r">지금 순위</th></tr></thead><tbody>` +
+      st.map((r) => { const o = S.byT[r[0]] || {}; return `<tr data-t="${esc(r[0])}"><td class="r">${r[1]}</td><td><b>${esc(ko(r[0], o.name))}</b> <span class="mute">${esc(r[0])}</span></td><td>${esc(o.sector || '')}</td><td class="r">${won(r[2])}</td><td class="r">${won(r[3])}</td><td class="r">${sp(r[4])}</td><td class="r">${sp(r[5])}</td><td class="r">${o.rank ? Math.round(o.rank) : '–'}</td></tr>`; }).join('') + `</tbody></table></div>`;
+  } else {
+    h += `<div class="rows">` + st.map((r) => { const o = S.byT[r[0]] || { ticker: r[0], name: '', sector: '' }; return stockRow({ ...o, ticker: r[0] }, r[1], `${sp(r[4])}<small>${won(r[3])}</small>`); }).join('') + `</div>`;
+  }
+  return h + `<p class="note">시작 순위 = 실험 첫날의 모멘텀 순위. 과거 기록일 뿐 앞으로를 보장하지 않아요.</p></section>`;
+}
 function vSim() {
+  if (SIM.tab === 'top100') return vSim100();
   if (!S.sim) return noData();
   const c = COMBOS.find((x) => x.id === SIM.combo); let w = c.w;
   const tot = Object.values(SIM.cw).reduce((a, b) => a + b, 0);
@@ -236,7 +273,7 @@ function vSim() {
   const s = Math.min((SIM.year - 2016) * 12, S.sim.months.length - 1);
   const R = simRun(w, s, SIM.amount, SIM.mode), B = simRun({ SPY: 1 }, s, SIM.amount, SIM.mode);
   const seg = (name, items, cur) => `<div class="seg">${items.map(([v, t]) => `<button data-sim="${name}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
-  let h = `<section class="card c5"><h2>조건</h2><div style="display:grid;gap:14px">
+  let h = simTabs() + `<section class="card c5"><h2>조건</h2><div style="display:grid;gap:14px">
     <div><div class="note" style="margin:0 0 6px">조합</div>${seg('combo', COMBOS.map((x) => [x.id, x.label]), SIM.combo)}<p class="note">${esc(c.sub)}</p></div>`;
   if (!c.w) h += `<div style="display:grid;gap:8px">${ASSETS.map(([k, t]) => `<div style="display:flex;justify-content:space-between;align-items:center"><span>${esc(t)}</span><span class="seg"><button data-cw="${k}" data-d="-10">−</button><b class="num" style="min-width:44px;text-align:center">${SIM.cw[k]}%</b><button data-cw="${k}" data-d="10">+</button></span></div>`).join('')}<p class="note">합계 ${tot}% ${tot !== 100 ? '(100%로 맞춰서 계산)' : ''}</p></div>`;
   h += `<div><div class="note" style="margin:0 0 6px">시작 연도</div>${seg('year', Array.from({ length: 11 }, (_, i) => [2016 + i, String(2016 + i)]), SIM.year)}</div>
@@ -325,7 +362,7 @@ document.addEventListener('click', (e) => {
   }
   if (a.dataset.sort) { const k = a.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'rank' || k === 'ticker' || k === 'sector' ? 1 : -1) }; render.keep = true; render(); return; }
   if (a.dataset.mom) { S.momN = +a.dataset.mom; render.keep = true; render(); return; }
-  if (a.dataset.sim) { const k = a.dataset.sim, v = a.dataset.v; SIM[k] = k === 'combo' || k === 'mode' ? v : +v; if (k === 'mode') SIM.amount = AMOUNTS[v][1]; render.keep = true; render(); return; }
+  if (a.dataset.sim) { const k = a.dataset.sim, v = a.dataset.v; SIM[k] = k === 'combo' || k === 'mode' || k === 'tab' || k === 'sort100' ? v : +v; if (k === 'mode') SIM.amount = AMOUNTS[v][1]; render.keep = true; render(); return; }
   if (a.dataset.cw) { const k = a.dataset.cw; SIM.cw[k] = Math.max(0, Math.min(100, SIM.cw[k] + +a.dataset.d)); render.keep = true; render(); return; }
   if (a.dataset.t) detail(a.dataset.t);
 });
