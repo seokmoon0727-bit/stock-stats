@@ -156,8 +156,9 @@ def main(offline=None):
         y = f"ex{h}"; L = P.dropna(subset=[y])
         last_lab = L.date.max()
         tr = L[L.date < test_start - pd.Timedelta(days=int(h * 1.5))]; te = L[(L.date >= test_start)]
-        m = model().fit(tr[feat_cols], tr[y] > 0)
-        p = m.predict_proba(te[feat_cols])[:, 1]
+        ct = [c for c in feat_cols if tr[c].notna().any()]
+        m = model().fit(tr[ct], tr[y] > 0)
+        p = m.predict_proba(te[ct])[:, 1]
         te = te.assign(p=p)
         auc = roc_auc_score(te[y] > 0, p)
         dec = te.groupby("date").apply(lambda g: pd.Series({"top": g.nlargest(max(len(g) // 10, 1), "p")[y].mean(),
@@ -169,7 +170,8 @@ def main(offline=None):
                       top20_win=round(dec.top20_win.mean(), 4), base_win=round(float((te[y] > 0).mean()), 4))
         res[h]["useful"] = bool(auc > 0.52 and dec.top.mean() > dec["all"].mean())
         log(f"h{h}: {res[h]}")
-        models[h] = model().fit(L[feat_cols], L[y] > 0)
+        cf = [c for c in feat_cols if L[c].notna().sum() > 1000]
+        models[h] = (model().fit(L[cf], L[y] > 0), cf)
 
     # SPY model (daily samples)
     M = pd.DataFrame(mkt); M["y"] = (spy.shift(-20) / spy - 1) > 0; M["yv"] = spy.shift(-20).notna()
@@ -189,7 +191,7 @@ def main(offline=None):
     d = idx[-1]
     now = panel(f, mkt, [d])
     for h in (20, 60):
-        now[f"p{h}"] = models[h].predict_proba(now[feat_cols])[:, 1]
+        m, cf = models[h]; now[f"p{h}"] = m.predict_proba(now[cf])[:, 1]
     now = now.sort_values("p20", ascending=False)
     pred_dir = D("data", "predictions"); os.makedirs(pred_dir, exist_ok=True)
     if not offline:
