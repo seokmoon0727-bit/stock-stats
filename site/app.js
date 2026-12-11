@@ -33,7 +33,7 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate.json')]);
+  const [d, l, p, s, k, s100, rot] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json')]);
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -215,7 +215,7 @@ const COMBOS = [
   { id: 'custom', label: '직접 조합', sub: '비율 직접 선택', w: null }
 ];
 const AMOUNTS = { lump: [1000000, 10000000, 100000000], monthly: [30000, 150000, 1000000] };
-const SIM = { rotN: 5, tab: 'combo', cohort: 0, sort100: 'rank', combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
+const SIM = { rotN: 5, rotK: 63, rotFee: 0, tab: 'combo', cohort: 0, sort100: 'rank', combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
 function simRun(w, s, amount, mode) {
   const D = S.sim, n = D.months.length; let usd = 0, inv = 0, idx = 1, peak = 1, mdd = 0; const path = [];
   for (let i = s; i < n; i++) {
@@ -266,32 +266,42 @@ function vSim100() {
 }
 function vRotate() {
   const X = S.rot;
-  if (!X) return simTabs() + noData();
-  const r = X.results.find((x) => x.n === SIM.rotN) || X.results[2];
-  const diff = r.value - r.spy_value;
+  if (!X || !X.grid) return simTabs() + noData();
+  const g = X.grid[SIM.rotN + '_' + SIM.rotK], fee = SIM.rotFee === 1;
+  const kLabel = (k) => (X.ks.find((x) => x[0] === k) || [0, k + '일'])[1];
+  const V = fee ? g.fee_value : g.value, I = fee ? g.fee_irr : g.irr;
+  const diff = V - X.spy.value;
   let h = simTabs();
-  h += `<section class="card c5"><h2>어떤 실험인가요</h2>
-    <p style="margin:0 0 10px">${esc(X.start)}부터 거래일마다 <b>1,000원</b>을 그때의 모멘텀 상위 N개 종목에 똑같이 나눠 넣어요. <b>3개월마다</b>(1·4·7·10월 첫 거래일) 순위를 다시 뽑아서, 빠진 종목은 팔고 그 돈을 새로 들어온 종목에 넣어요. 남은 종목은 그대로 둬요.</p>
-    <div class="note" style="margin:0 0 6px">상위 몇 개?</div>
-    <div class="seg">${X.results.map((x) => `<button data-sim="rotN" data-v="${x.n}" class="${SIM.rotN === x.n ? 'on' : ''}">상위 ${x.n}</button>`).join('')}</div>
-    <p class="note">그 시점의 S&P 500 종목만으로 뽑았고(지금 남아 있는 종목만 쓰지 않음), 뽑는 날 폭락 표시가 있는 종목은 뺐어요. 원화는 그 달 환율로 바꿨고 세금·수수료는 빼고 계산했어요.</p></section>`;
-  h += `<section class="card c7"><h2>상위 ${r.n} 결과 <small>${esc(X.start)} ~ ${esc(X.end)}</small></h2>
-    <div class="kpis"><div class="kpi"><div class="l">넣은 돈</div><div class="v num">${won(r.invested)}</div><div class="s">매일 1,000원</div></div>
-    <div class="kpi"><div class="l">지금 평가금액</div><div class="v num">${won(r.value)}</div><div class="s">${sp(r.value / r.invested - 1, 0)}</div></div>
-    <div class="kpi"><div class="l">SPY에 똑같이 넣었다면</div><div class="v num">${won(r.spy_value)}</div><div class="s ${cls(diff)}">상위 ${r.n} 쪽이 ${won(Math.abs(diff))} ${diff >= 0 ? '많음' : '적음'}</div></div>
-    <div class="kpi"><div class="l">연 수익률(넣은 시점 반영)</div><div class="v">${sp(r.irr)}</div><div class="s">SPY ${pct(r.spy_irr)}</div></div></div>
-    <div style="margin-top:14px">${lineChart([{ v: r.line.map((x) => x[1]), color: '#8E8E93', w: 1.5, dash: true }, { v: r.line.map((x) => x[3]), color: '#1C1C1E', w: 1.6 }, { v: r.line.map((x) => x[2]), color: '#007AFF', w: 2.4, fill: true }], { h: 220 })}</div>
-    ${legend([['#007AFF', '상위 ' + r.n], ['#1C1C1E', 'SPY'], ['#8E8E93', '넣은 돈']])}
-    <p class="note">평가금액이 최고점에서 가장 크게 빠졌을 때: ${pct(r.mdd, 0)} (SPY ${pct(r.spy_mdd, 0)}) · 3개월 묶음 중 오른 비율 ${pc0(r.q_win)}</p></section>`;
-  h += `<section class="card c6"><h2>상위 몇 개가 좋았나 <small>모두 매일 1,000원</small></h2><div class="tbl-wrap"><table><thead><tr><th>종목 수</th><th class="r">평가금액</th><th class="r">연 수익률</th><th class="r">최대 하락</th><th class="r">3개월 오른 비율</th></tr></thead><tbody>` +
-    X.results.map((x) => `<tr data-sim="rotN" data-v="${x.n}"><td>${x.n === SIM.rotN ? '<b>' : ''}상위 ${x.n}${x.n === SIM.rotN ? '</b>' : ''}</td><td class="r">${won(x.value)}</td><td class="r">${sp(x.irr)}</td><td class="r">${pct(x.mdd, 0)}</td><td class="r">${pc0(x.q_win)}</td></tr>`).join('') +
-    `<tr><td>SPY</td><td class="r">${won(r.spy_value)}</td><td class="r">${sp(r.spy_irr)}</td><td class="r">${pct(r.spy_mdd, 0)}</td><td class="r">–</td></tr></tbody></table></div>
-    <p class="note">종목 수가 적을수록 결과가 몇몇 대박 종목에 크게 좌우돼요. 특히 2026년 메모리 반도체 급등(샌디스크·마이크론 등)의 영향이 커요.</p></section>`;
-  h += `<section class="card c6"><h2>연도별 <small>그해 말 기준</small></h2><div class="tbl-wrap"><table><thead><tr><th>연도</th><th class="r">넣은 돈</th><th class="r">상위 ${r.n}</th><th class="r">SPY</th></tr></thead><tbody>` +
-    r.years.map((y) => `<tr><td>${y[0]}</td><td class="r">${won(y[1])}</td><td class="r">${won(y[2])} <span class="mute">${pct(y[2] / y[1] - 1, 0)}</span></td><td class="r">${won(y[3])} <span class="mute">${pct(y[3] / y[1] - 1, 0)}</span></td></tr>`).join('') + `</tbody></table></div></section>`;
-  h += `<section class="card"><h2>3개월마다 고른 종목 <small>최근이 위 · 수익률은 그 3개월 동안 종목 평균 주가 변화${r.n > 10 ? ' · 위 10개만 표시' : ''}</small></h2><div class="tbl-wrap"><table><thead><tr><th>기간</th><th>종목</th><th class="r">3개월 수익률</th></tr></thead><tbody>` +
-    r.quarters.slice().reverse().map((q) => `<tr><td>${esc(q.start)} ~ ${esc(q.end)}</td><td style="white-space:normal">${q.names.map((t) => esc(ko(t))).join(', ')}</td><td class="r">${sp(q.ret)}</td></tr>`).join('') + `</tbody></table></div>
-    <p class="note">과거 모의투자예요. 앞으로도 이렇게 된다는 보장은 없어요.</p></section>`;
+  h += `<section class="card c5"><h2>조건</h2>
+    <p style="margin:0 0 12px">${esc(X.start)}부터 거래일마다 <b>1,000원</b>을 그때의 모멘텀 상위 N개 종목에 똑같이 나눠 넣어요. 정한 주기마다 순위를 다시 보고, 빠진 종목은 팔아서 새로 들어온 종목을 사요. 남은 종목은 그대로 둬요.</p>
+    <div class="note" style="margin:0 0 6px">상위 몇 개</div>
+    <div class="seg">${X.ns.map((n) => `<button data-sim="rotN" data-v="${n}" class="${SIM.rotN === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="note" style="margin:12px 0 6px">종목 바꾸는 주기</div>
+    <div class="seg">${X.ks.map(([k, l]) => `<button data-sim="rotK" data-v="${k}" class="${SIM.rotK === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="note" style="margin:12px 0 6px">수수료</div>
+    <div class="seg">${[[0, '없음'], [1, '사고팔 때마다 0.1%']].map(([v, l]) => `<button data-sim="rotFee" data-v="${v}" class="${SIM.rotFee === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="note">그 시점의 S&P 500 종목만으로 뽑았고, 뽑는 날 폭락 표시가 있는 종목은 뺐어요. 원화는 그 달 환율, 세금은 빼고 계산했어요. 1주 = 5거래일, 1개월 = 21거래일, 3개월 = 63거래일.</p></section>`;
+  h += `<section class="card c7"><h2>상위 ${SIM.rotN} · ${kLabel(SIM.rotK)}마다 교체 <small>${esc(X.start)} ~ ${esc(X.end)}</small></h2>
+    <div class="kpis"><div class="kpi"><div class="l">넣은 돈</div><div class="v num">${won(X.invested)}</div><div class="s">매일 1,000원</div></div>
+    <div class="kpi"><div class="l">지금 평가금액</div><div class="v num">${won(V)}</div><div class="s">${sp(V / X.invested - 1, 0)}</div></div>
+    <div class="kpi"><div class="l">SPY에 똑같이 넣었다면</div><div class="v num">${won(X.spy.value)}</div><div class="s ${cls(diff)}">이 전략이 ${won(Math.abs(diff))} ${diff >= 0 ? '많음' : '적음'}</div></div>
+    <div class="kpi"><div class="l">연 수익률(넣은 시점 반영)</div><div class="v">${sp(I)}</div><div class="s">SPY ${pct(X.spy.irr)}</div></div></div>
+    <div style="margin-top:14px">${lineChart([{ v: X.inv_line, color: '#8E8E93', w: 1.5, dash: true }, { v: X.spy.line, color: '#1C1C1E', w: 1.6 }, { v: g.line, color: '#007AFF', w: 2.4, fill: true }], { h: 220 })}</div>
+    ${legend([['#007AFF', '이 전략(수수료 없음)'], ['#1C1C1E', 'SPY'], ['#8E8E93', '넣은 돈']])}
+    <p class="note">최고점 대비 가장 크게 빠졌을 때 ${pct(g.mdd, 0)} (SPY ${pct(X.spy.mdd, 0)}) · 교체 주기 중 오른 비율 ${pc0(g.win)} · 10년간 사고판 횟수 ${g.trades.toLocaleString()}번</p></section>`;
+  // heatmap
+  const cell = (n, k) => { const x = X.grid[n + '_' + k]; return fee ? x.fee_irr : x.irr; };
+  const color = (v) => { const d = v - X.spy.irr; const a = Math.min(Math.abs(d) / 0.25, 1); return d >= 0 ? `rgba(217,45,32,${0.08 + a * 0.5})` : `rgba(29,78,216,${0.08 + a * 0.5})`; };
+  h += `<section class="card"><h2>한눈에 비교: 연 수익률 <small>${fee ? '수수료 0.1% 반영' : '수수료 없음'} · 빨강 = SPY(${pct(X.spy.irr)})보다 좋음, 파랑 = 나쁨 · 칸을 누르면 위에 표시</small></h2>
+    <div class="tbl-wrap"><table><thead><tr><th>상위</th>${X.ks.map(([k, l]) => `<th class="r">${l}</th>`).join('')}</tr></thead><tbody>` +
+    X.ns.map((n) => `<tr><td><b>${n}</b></td>${X.ks.map(([k]) => { const v = cell(n, k); const on = n === SIM.rotN && k === SIM.rotK; return `<td class="r" data-sim="rotNK" data-v="${n}_${k}" style="background:${color(v)};${on ? 'outline:2px solid #1C1C1E;outline-offset:-2px;font-weight:700' : ''}">${pct(v)}</td>`; }).join('')}</tr>`).join('') +
+    `</tbody></table></div>
+    <p class="note">종목 수가 적을수록, 특히 상위 1~5개는 결과가 몇몇 대박 종목(2026년 메모리 반도체 등)에 크게 좌우돼요. 매일 바꾸면 사고파는 횟수가 많아져서 수수료를 넣으면 수익이 크게 줄어요. 과거 모의투자이고 앞으로를 보장하지 않아요.</p></section>`;
+  h += `<section class="card c6"><h2>연도별 <small>그해 말 평가금액</small></h2><div class="tbl-wrap"><table><thead><tr><th>연도</th><th class="r">넣은 돈</th><th class="r">이 전략</th><th class="r">SPY</th></tr></thead><tbody>` +
+    X.years.map((y, i) => `<tr><td>${y}</td><td class="r">${won(X.inv_years[i])}</td><td class="r">${won(g.years_v[i])} <span class="mute">${pct(g.years_v[i] / X.inv_years[i] - 1, 0)}</span></td><td class="r">${won(X.spy.years[i])} <span class="mute">${pct(X.spy.years[i] / X.inv_years[i] - 1, 0)}</span></td></tr>`).join('') + `</tbody></table></div></section>`;
+  const best = Object.entries(X.grid).map(([key, x]) => [key, fee ? x.fee_irr : x.irr, x.mdd]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  h += `<section class="card c6"><h2>연 수익률 높은 조합 <small>${fee ? '수수료 반영' : '수수료 없음'}</small></h2><div class="rows">` +
+    best.map(([key, v, m], i) => { const [n, k] = key.split('_').map(Number); return `<div class="row" data-sim="rotNK" data-v="${key}"><div class="rk">${i + 1}</div><div class="nm"><b>상위 ${n} · ${kLabel(k)}마다</b><small>최대 하락 ${pct(m, 0)}</small></div><div class="rt">${sp(v)}</div></div>`; }).join('') + `</div></section>`;
   return h;
 }
 function vSim() {
@@ -393,6 +403,7 @@ document.addEventListener('click', (e) => {
   }
   if (a.dataset.sort) { const k = a.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'rank' || k === 'ticker' || k === 'sector' ? 1 : -1) }; render.keep = true; render(); return; }
   if (a.dataset.mom) { S.momN = +a.dataset.mom; render.keep = true; render(); return; }
+  if (a.dataset.sim === 'rotNK') { const [n, k] = a.dataset.v.split('_').map(Number); SIM.rotN = n; SIM.rotK = k; render.keep = true; render(); return; }
   if (a.dataset.sim) { const k = a.dataset.sim, v = a.dataset.v; SIM[k] = k === 'combo' || k === 'mode' || k === 'tab' || k === 'sort100' ? v : +v; if (k === 'mode') SIM.amount = AMOUNTS[v][1]; render.keep = true; render(); return; }
   if (a.dataset.cw) { const k = a.dataset.cw; SIM.cw[k] = Math.max(0, Math.min(100, SIM.cw[k] + +a.dataset.d)); render.keep = true; render(); return; }
   if (a.dataset.t) detail(a.dataset.t);
