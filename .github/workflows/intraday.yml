@@ -1,7 +1,7 @@
 name: intraday-15min
 on:
   schedule:
-    - cron: "*/15 13-21 * * 1-5"   # every 15 min; the script itself skips outside 09:46-16:50 New York time
+    - cron: "1,16,31,46 13-21 * * 1-5"   # every 15 min; the script itself skips outside 09:46-16:50 New York time
   workflow_dispatch:
     inputs:
       force:

@@ -1,7 +1,7 @@
 name: weekly-ai
 on:
   schedule:
-    - cron: "23 0 * * 6"   # Saturday 00:23 UTC = 09:23 KST
+    - cron: "27 0 * * 6"   # Saturday 00:27 UTC = 09:27 KST
   workflow_dispatch: {}
 permissions:
   contents: write

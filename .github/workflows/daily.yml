@@ -1,7 +1,7 @@
 name: daily-stats
 on:
   schedule:
-    - cron: "17 22 * * 1-5"   # 22:17 UTC Mon-Fri = 07:17 KST Tue-Sat, after the US close
+    - cron: "19 22 * * 1-5"   # 22:19 UTC Mon-Fri = 07:17 KST Tue-Sat, after the US close
   workflow_dispatch: {}
 permissions:
   contents: write
