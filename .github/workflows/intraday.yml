@@ -40,3 +40,4 @@ jobs:
         run: python -m stockstats.intraday ${{ inputs.force && '--force' || '' }}
       - if: steps.collect.outputs.ran == 'true'
         uses: ./.github/actions/publish
+
