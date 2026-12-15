@@ -1,7 +1,7 @@
 event,n,avg_20d,win_20d,avg_60d,win_60d,n_done_20d
 big_down,11,,,,,0
-big_up,3,,,,,0
-mom_enter,11,,,,,0
-mom_exit,11,,,,,0
-news_bad,83,,,,,0
-news_good,78,,,,,0
+big_up,4,,,,,0
+mom_enter,14,,,,,0
+mom_exit,14,,,,,0
+news_bad,113,,,,,0
+news_good,106,,,,,0
