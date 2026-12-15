@@ -36,3 +36,4 @@ jobs:
           git diff --cached --quiet || git commit -q -m "weekly ai $(date -u +%F)"
           git pull -q --rebase && git push -q
       - uses: ./.github/actions/publish
+      
