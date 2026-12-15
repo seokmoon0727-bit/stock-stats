@@ -3,7 +3,7 @@
    Holdings are kept only in this browser (localStorage), never sent anywhere. */
 
 const NAV = [
-  ['home', '홈', '⌂'], ['momentum', '모멘텀', '↗'], ['ai', 'AI 예측', '◎'], ['sim', '시뮬레이션', '₩'], ['stats', '통계', '▤']
+  ['home', '홈', '⌂'], ['momentum', '모멘텀', '↗'], ['ai', 'AI 예측', '◎'], ['value', '엔비디아형', '◆'], ['sim', '시뮬레이션', '₩'], ['stats', '통계', '▤']
 ];
 const S = { daily: null, live: null, pred: null, closes: null, sim: null, byT: {}, predT: {}, sort: { key: 'rank', dir: 1 }, momN: 20, q: '' };
 
@@ -33,8 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot, paper, opt] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json')]);
-  S.paper = paper; S.opt = opt;
+  const [d, l, p, s, k, s100, rot, paper, opt, vs] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json'), getJSON('data/value_screen.json')]);
+  S.paper = paper; S.opt = opt; S.vs = vs;
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -401,6 +401,31 @@ function vStats() {
   return h;
 }
 
+function vValue() {
+  const X = S.vs, H = loadHold(), held = new Set(H.tickers);
+  let h = `<section class="card c5"><h2>엔비디아형 후보란?</h2>
+    <p style="margin:0 0 10px"><b>돈을 잘 벌고 빠르게 크는 회사가, 자기 과거보다 싸진 채로 크게 빠졌을 때</b>를 찾아요. 2019년·2022년 엔비디아가 그 뒤 크게 오르기 전 모습이 이랬어요.</p>
+    <div class="rows">${[['자기자본이익률(ROE) 20% 이상', '돈을 잘 버는 회사'], ['최근 1년 순이익 20% 이상 증가', '빠르게 크는 회사'], ['PER이 자기 3년 중간값의 80% 이하', '자기 과거보다 싸짐'], ['52주 고점보다 25% 이상 하락', '크게 빠진 상태']].map(([a, b], i) => `<div class="row" style="cursor:default"><div class="rk">${i + 1}</div><div class="nm"><b>${a}</b><small>${b}</small></div><div></div></div>`).join('')}</div>
+    <div class="banner" style="margin-top:10px">2016~2023년 분석에서 이런 조건일 때 그 뒤 3년 안에 2배 이상 꾸준히 오른 비율은 15~21%였어요(전체 평균 12%). <b>10번 중 8번은 그렇게 되지 않았어요.</b> 또 망하거나 지수에서 빠진 회사가 데이터에 적어서 실제보다 좋게 나왔을 수 있어요.</div>
+    <p class="note">SEC 공시(순이익·자기자본·주식 수)로 매주 토요일 자동 계산해요. 그날까지 공시된 숫자만 써요.</p></section>`;
+  if (!X) return h + `<section class="card c7"><div class="empty">토요일 AI 학습 때 첫 목록이 만들어져요.</div></section>`;
+  const mark = (b) => (b ? '<span class="up">●</span>' : '<span class="mute">○</span>');
+  const list = (rows, title, sub) => `<section class="card"><h2>${title} <small>${sub}</small></h2>` + (rows.length ? (isDesk()
+    ? `<div class="tbl-wrap"><table><thead><tr><th>종목</th><th>업종</th><th class="r">ROE</th><th class="r">이익 증가</th><th class="r">PER</th><th class="r">3년 중간 PER</th><th class="r">고점 대비</th><th class="r">1년</th><th>조건</th><th>내 보유</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr data-t="${esc(r[0])}"><td><b>${esc(ko(r[0], r[1]))}</b> <span class="mute">${esc(r[0])}</span></td><td>${esc(r[2])}</td><td class="r">${pct(r[5], 0)}</td><td class="r">${sp(r[6], 0)}</td><td class="r">${r[7] != null ? r[7].toFixed(1) : '적자'}</td><td class="r">${r[8] != null ? r[8].toFixed(1) : '–'}</td><td class="r">${pct(r[10], 0)}</td><td class="r">${sp(r[11], 0)}</td><td>${r[4].map(mark).join(' ')}</td><td>${held.has(r[0]) ? '<span class="pill hot">보유</span>' : ''}</td></tr>`).join('') + `</tbody></table></div>`
+    : `<div class="rows">` + rows.map((r) => `<div class="hold" data-t="${esc(r[0])}"><div><b>${esc(ko(r[0], r[1]))}</b> <small class="mute">${esc(r[0])} · ${esc(r[2])}</small></div><div class="num" style="text-align:right">${r[4].map(mark).join(' ')}</div>
+      <div class="meta"><span class="pill">ROE ${pct(r[5], 0)}</span><span class="pill">이익 ${pct(r[6], 0)}</span><span class="pill">PER ${r[7] != null ? r[7].toFixed(0) : '적자'} (평소 ${r[8] != null ? r[8].toFixed(0) : '–'})</span><span class="pill">고점 대비 ${pct(r[10], 0)}</span>${held.has(r[0]) ? '<span class="pill hot">보유</span>' : ''}</div></div>`).join('') + `</div>`)
+    : `<div class="empty">지금은 해당 종목이 없어요.</div>`) + `</section>`;
+  const all4 = X.stocks.filter((r) => r[3] === 4), three = X.stocks.filter((r) => r[3] === 3);
+  h += `<section class="card c7"><h2>지금 상황 <small>${esc(X.date)} 종가 · 계산 ${esc(X.made)}</small></h2><div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><div class="l">4개 조건 모두</div><div class="v num">${X.n_all}개</div></div>
+    <div class="kpi"><div class="l">3개 조건</div><div class="v num">${X.n_three}개</div></div>
+    <div class="kpi"><div class="l">검사한 종목</div><div class="v num">${X.n}개</div></div></div>
+    <p class="note">● = 조건 충족 (순서: ROE · 이익 증가 · 자기 과거보다 쌈 · 크게 빠짐). 시장이 좋을 때는 크게 빠진 우량주가 드물어서 0개인 날이 많아요.</p></section>`;
+  h += list(all4, '4개 조건 모두 맞는 종목', '엔비디아형 후보');
+  h += list(three.slice(0, 30), '3개 조건 맞는 종목', '근접 후보 · 최대 30개');
+  return h;
+}
 function noData() { return `<section class="card"><div class="empty">데이터를 아직 못 불러왔어요. 잠시 뒤 새로고침해 주세요.</div></section>`; }
 
 /* ---------- detail ---------- */
@@ -434,7 +459,7 @@ function openDlg(html) { const d = document.getElementById('dlg'); document.getE
 function closeDlg() { const d = document.getElementById('dlg'); if (d.open) d.close(); }
 
 /* ---------- routing / events ---------- */
-const VIEWS = { home: vHome, momentum: vMomentum, ai: vAI, sim: vSim, stats: vStats };
+const VIEWS = { value: vValue, home: vHome, momentum: vMomentum, ai: vAI, sim: vSim, stats: vStats };
 function route() { const r = location.hash.slice(1); return VIEWS[r] ? r : 'home'; }
 function render() {
   const r = route();

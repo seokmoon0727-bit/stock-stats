@@ -269,6 +269,12 @@ def main(offline=None):
     info = U.set_index("ticker")
     reb = rebound(px, spy, f, mkt, test_start, info)
     if not offline:
+        try:
+            from stockstats import fundamentals
+            fundamentals.screen(px, info, log)
+        except Exception as e:      # the screen is optional; never block the weekly model
+            log(f"value screen failed: {e}")
+    if not offline:
         rd = D("data", "predictions_rebound"); os.makedirs(rd, exist_ok=True)
         pd.DataFrame(reb["stocks"], columns=["ticker", "name", "sector", "p", "dd60", "r5d", "days_since_hi"])[["ticker", "p", "dd60"]] \
             .to_csv(os.path.join(rd, f"{d.date()}.csv"), index=False)
