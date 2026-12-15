@@ -157,7 +157,7 @@ def main(offline=None):
         articles = [json.loads(l) for l in open(offline[1], encoding="utf-8")]
         articles = [dict(x, sym=[s.replace(".", "-") for s in x["sym"]]) for x in articles]
     else:
-        px = load_prices(tickers + extra)
+        px = load_prices(tickers + extra, days=640)   # long enough to value the paper test since 2024-12
         since = (dt.date.today() - dt.timedelta(days=4)).isoformat() + "T00:00:00Z"
         articles = store_news(load_news(tickers, since))
     px = px.dropna(axis=1, how="all")

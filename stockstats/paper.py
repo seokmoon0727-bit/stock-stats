@@ -10,7 +10,8 @@ import numpy as np, pandas as pd, requests
 
 from stockstats import daily, rules, site_export
 
-START = os.environ.get("PAPER_START", "2026-12-14")
+START = os.environ.get("PAPER_START", "2024-12-16")   # 2024-12-16..2026-12-11 backfilled out-of-sample, live from 2026-12-14
+LIVE_START = "2026-12-14"
 PER = 100_000
 DIR = daily.D("data", "paper")
 
@@ -84,12 +85,12 @@ def export(T, px, d):
     dates = sorted(T.date.unique())
     # daily line: total invested and value marked at each day's close (using that day's fx)
     fxd = T.groupby("date").fx.first()
-    line = []
-    for day in dates:
-        upto = St[St.date <= day]; sp_upto = Sp[Sp.date <= day]
-        p = px.ffill().loc[day]; fx = fxd.loc[day]
-        line.append([str(pd.Timestamp(day).date()), round(float(upto.krw_in.sum())), round(float((upto.shares * upto.ticker.map(p)).sum() * fx)),
-                     round(float((sp_upto.shares * p["SPY"]).sum() * fx))])
+    pxd = px.ffill().reindex(pd.DatetimeIndex(dates))
+    cs = St.pivot_table(index="date", columns="ticker", values="shares", aggfunc="sum").reindex(pxd.index).fillna(0).cumsum()
+    val = (cs * pxd.reindex(columns=cs.columns)).sum(axis=1) * fxd.reindex(pxd.index)
+    inv = St.groupby("date").krw_in.sum().reindex(pxd.index).fillna(0).cumsum()
+    spv = Sp.set_index("date").shares.reindex(pxd.index).fillna(0).cumsum() * pxd["SPY"] * fxd.reindex(pxd.index)
+    line = [[str(x.date()), round(float(a)), round(float(b)), round(float(c))] for x, a, b, c in zip(pxd.index, inv, val, spv)]
     per = St.groupby("ticker").agg(invested=("krw_in", "sum"), value=("value", "sum"), days=("date", "nunique"))
     per["ret"] = per.value / per.invested - 1
     # signal buckets: how did tranches bought with each signal do so far (and after 5/20 trading days when available)
@@ -134,7 +135,7 @@ def export(T, px, d):
             done = g[g.done]
             vtab.append(dict(label=str(k), n=int(len(g)), done=int(len(done)), hit_so_far=_r(g.hit.mean()), hit_done=_r(done.hit.mean()) if len(done) else None))
     site_export.dump("paper.json", dict(
-        start=START, per=PER, days=len(dates), last=str(pd.Timestamp(dates[-1]).date()), fx=fx_now, fx_est=bool(T.fx_est.iloc[-1]),
+        start=START, live_start=LIVE_START, per=PER, days=len(dates), last=str(pd.Timestamp(dates[-1]).date()), fx=fx_now, fx_est=bool(T.fx_est.iloc[-1]),
         invested=float(St.krw_in.sum()), value=float(St.value.sum()), spy_value=float(Sp.value.sum()),
         line=line, stocks=[[t, round(r.invested), round(r.value), round(r.ret, 4), int(r.days)] for t, r in per.sort_values("ret", ascending=False).iterrows()],
         tables=tables, vrebound=vtab))
