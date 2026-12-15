@@ -33,8 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot, paper] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json')]);
-  S.paper = paper;
+  const [d, l, p, s, k, s100, rot, paper, opt] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json')]);
+  S.paper = paper; S.opt = opt;
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -197,6 +197,21 @@ function vAI() {
   const top = p.stocks.slice().sort((a, b) => b[4] - a[4]).slice(0, 20);
   h += `<section class="card c6"><h2>60일 확률 상위 20 <small>참고용</small></h2><div class="rows">` +
     top.map((r, i) => stockRow({ ticker: r[0], name: r[1], sector: r[2], flag: (S.byT[r[0]] || {}).flag }, i + 1, `<b class="num">${pc0(r[4])}</b><small>20일 ${pc0(r[3])}</small>`)).join('') + `</div></section>`;
+  if (S.opt) {
+    const O = S.opt, q = O.quality;
+    const cfg = Object.values(O.configs);
+    h += `<section class="card"><h2>최적화 실험 결과 <small>${O.n_configs}가지 조합 · 고르는 기간 ${esc(O.valid[0].slice(0, 4))}~${esc(O.valid[1].slice(0, 4))} · 시험 기간 ${esc(O.test[0].slice(0, 4))}~${esc(O.test[1].slice(0, 7))}</small></h2>
+      <div class="banner info">그 시점의 S&P 500 종목(나중에 빠진 종목 포함)으로, AI를 분기마다 그때까지의 데이터로만 다시 학습해서 시험했어요. SEC 재무 데이터(이익 대비 주가, 자산 대비 주가, 회사 크기)도 넣었어요. 매일 1,000원, 수수료 0.1%, 원화 기준이에요.</div>
+      <div class="kpis" style="margin-top:12px">
+      <div class="kpi"><div class="l">AI 20일 예측 정확도</div><div class="v num">${q.p20_test.toFixed(2)}</div><div class="s">시험 AUC · 0.5 = 동전</div></div>
+      <div class="kpi"><div class="l">AI 60일 예측 정확도</div><div class="v num">${q.p60_test.toFixed(2)}</div><div class="s">고르는 기간 ${q.p60_valid.toFixed(2)}</div></div>
+      <div class="kpi"><div class="l">V자 반등 정확도</div><div class="v num">${q.reb_test.toFixed(2)}</div><div class="s">고르는 기간 ${q.reb_valid.toFixed(2)} · 가장 쓸 만함</div></div>
+      <div class="kpi"><div class="l">고른 성적 → 시험 성적 연관</div><div class="v num">${O.corr.toFixed(2)}</div><div class="s">0이면 연관 없음</div></div></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>방식</th><th class="r">고르는 기간 연수익</th><th class="r">최대 하락</th><th class="r">시험 기간 연수익</th><th class="r">최대 하락</th></tr></thead><tbody>` +
+      cfg.map((c) => `<tr><td>${esc(c.label)}</td><td class="r">${sp(c.valid.irr)}</td><td class="r">${pct(c.valid.mdd, 0)}</td><td class="r">${sp(c.test.irr)}</td><td class="r">${pct(c.test.mdd, 0)}</td></tr>`).join('') +
+      `<tr><td>SPY</td><td class="r">${sp(O.spy.valid.irr)}</td><td class="r">${pct(O.spy.valid.mdd, 0)}</td><td class="r">${sp(O.spy.test.irr)}</td><td class="r">${pct(O.spy.test.mdd, 0)}</td></tr></tbody></table></div>
+      <p class="note">고르는 기간에 1등이던 조합이 시험 기간에도 1등이라는 보장이 없었어요(${O.n_configs}개 조합에서 연관 ${O.corr.toFixed(2)}). 고르는 기간 상위 20% 조합의 시험 성적 ${pct(O.top20_test, 0)} vs 하위 20% ${pct(O.bottom20_test, 0)}. 그래서 규칙을 바꾸지 않고, 계속 지켜볼 후보로만 표시해요. 시험 기간은 반도체 급등장이라 모든 수익률이 높게 나왔어요.</p></section>`;
+  }
   if (p.rebound) {
     const R = p.rebound, held = new Set(H.tickers);
     h += `<section class="card"><h2>V자 반등 확률 <small>60일 고점보다 ${Math.round(-R.def_dd * 100)}% 넘게 빠진 종목 ${R.stocks.length}개</small></h2>
