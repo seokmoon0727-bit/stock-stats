@@ -113,6 +113,59 @@ def features(px, spy, sectors, news, intra):
     return f, mkt
 
 
+REB_DD = -0.15      # a stock counts as "fallen" when it is 15%+ below its 60-day high
+REB_DAYS = 20       # V-shaped rebound = within 20 trading days it wins back at least half of that fall
+
+
+def rebound(px, spy, f, mkt, test_start, info):
+    """Probability of a V-shaped rebound for stocks that have fallen hard. Trained and tested like the main model."""
+    hi60 = px.rolling(60, min_periods=40).max()
+    dd60 = px / hi60 - 1
+    fut_max = px[::-1].rolling(REB_DAYS, min_periods=REB_DAYS).max()[::-1].shift(-1)
+    y = (fut_max >= px + 0.5 * (hi60 - px)).where(fut_max.notna())
+    days_since = px.rolling(60, min_periods=40).apply(lambda a: len(a) - 1 - a.argmax(), raw=True)
+    extra = {"dd60": dd60, "r10d": px / px.shift(10) - 1, "days_since_hi60": days_since,
+             "drop_speed": dd60 / (days_since + 1)}
+    F = dict(f); F.update(extra)
+    cols = list(F) + list(mkt)
+    idx = px.index
+    rows = []
+    for d in idx[260::STEP]:
+        m = dd60.loc[d] <= REB_DD
+        if m.sum() == 0:
+            continue
+        x = pd.DataFrame({k: v.loc[d][m] for k, v in F.items()})
+        for k, v in mkt.items():
+            x[k] = v.loc[d]
+        x["date"] = d; x["y"] = y.loc[d][m]
+        rows.append(x)
+    P = pd.concat(rows).rename_axis("ticker").reset_index()
+    L = P.dropna(subset=["y"])
+    tr = L[L.date < test_start - pd.Timedelta(days=40)]; te = L[L.date >= test_start]
+    ct = [c for c in cols if tr[c].notna().any()]
+    mdl = lambda: HistGradientBoostingClassifier(max_iter=200, learning_rate=0.04, max_leaf_nodes=15, min_samples_leaf=150,
+                                                 l2_regularization=1.0, random_state=0)
+    m = mdl().fit(tr[ct], tr.y.astype(bool))
+    p = m.predict_proba(te[ct])[:, 1]; te = te.assign(p=p)
+    auc = roc_auc_score(te.y.astype(bool), p) if te.y.nunique() > 1 else None
+    top = te.groupby("date").apply(lambda g: g.nlargest(max(len(g) // 5, 1), "p").y.mean()).mean()
+    res = dict(def_dd=REB_DD, def_days=REB_DAYS, n_train=len(tr), n_test=len(te), auc=round(float(auc), 4) if auc else None,
+               base=round(float(te.y.mean()), 4), top20pct_hit=round(float(top), 4), test_from=str(te.date.min().date()))
+    res["useful"] = bool(auc and auc > 0.55 and top > te.y.mean() * 1.1)
+    cf = [c for c in cols if L[c].notna().sum() > 500]
+    m2 = mdl().fit(L[cf], L.y.astype(bool))
+    d = idx[-1]; mnow = dd60.loc[d] <= REB_DD
+    now = pd.DataFrame({k: v.loc[d][mnow] for k, v in F.items()})
+    for k, v in mkt.items():
+        now[k] = v.loc[d]
+    now["p"] = m2.predict_proba(now[cf])[:, 1] if len(now) else []
+    now = now.sort_values("p", ascending=False)
+    res["stocks"] = [[t, info.name.get(t, ""), rules.SECTOR_KO.get(info.sector.get(t, ""), ""), round(float(r.p), 4), round(float(r.dd60), 4),
+                      round(float(r.r5d), 4) if pd.notna(r.r5d) else None, int(r.days_since_hi60)] for t, r in now.iterrows()]
+    log(f"rebound: {dict((k, v) for k, v in res.items() if k != 'stocks')} candidates={len(now)}")
+    return res
+
+
 def panel(f, mkt, dates, labels=None):
     parts = []
     for d in dates:
@@ -214,7 +267,9 @@ def main(offline=None):
                           top20_win=round(float((e[top] > 0).mean()), 4), top20_avg=round(float(e[top].mean()), 4),
                           all_avg=round(float(e.mean()), 4), spy_p20=round(float(q.spy_p20.iloc[0]), 4), spy_up=spy_up))
     info = U.set_index("ticker")
+    reb = rebound(px, spy, f, mkt, test_start, info)
     site_export.dump("predict.json", dict(
+        rebound=reb,
         date=str(d.date()), trained=dt.datetime.now().strftime("%Y-%m-%d %H:%M"), features=feat_cols, backtest=res,
         spy=dict(p20=round(spy_p, 4), **spy_res), scoreboard=board[::-1][:30],
         intraday_days=int(intra.date.nunique()) if intra is not None and len(intra) else 0,

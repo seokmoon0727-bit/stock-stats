@@ -196,6 +196,15 @@ function vAI() {
   const top = p.stocks.slice().sort((a, b) => b[4] - a[4]).slice(0, 20);
   h += `<section class="card c6"><h2>60일 확률 상위 20 <small>참고용</small></h2><div class="rows">` +
     top.map((r, i) => stockRow({ ticker: r[0], name: r[1], sector: r[2], flag: (S.byT[r[0]] || {}).flag }, i + 1, `<b class="num">${pc0(r[4])}</b><small>20일 ${pc0(r[3])}</small>`)).join('') + `</div></section>`;
+  if (p.rebound) {
+    const R = p.rebound, held = new Set(H.tickers);
+    h += `<section class="card"><h2>V자 반등 확률 <small>60일 고점보다 ${Math.round(-R.def_dd * 100)}% 넘게 빠진 종목 ${R.stocks.length}개</small></h2>
+      <div class="banner ${R.useful ? 'info' : ''}">"V자 반등" = 앞으로 ${R.def_days}거래일 안에 빠진 폭의 절반 이상을 되찾는 것. 모델이 처음 보는 기간(${esc(R.test_from)}~)으로 시험하면 이렇게 빠진 종목 중 평균 ${pc0(R.base)}가 반등했고, 모델이 확률 상위 20%로 고른 종목은 ${pc0(R.top20pct_hit)}가 반등했어요(AUC ${R.auc != null ? R.auc.toFixed(2) : '–'}). ${R.useful ? '아무거나 고르는 것보다는 나았지만, 높은 확률도 대부분 50% 아래예요.' : '아직 우연과 큰 차이가 없어요.'}</div>
+      <div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th class="r">#</th><th>종목</th><th>업종</th><th class="r">반등 확률</th><th class="r">60일 고점 대비</th><th class="r">최근 5일</th><th class="r">고점 이후</th><th>내 보유</th></tr></thead><tbody>` +
+      R.stocks.slice(0, isDesk() ? 30 : 15).map((r, i) => `<tr data-t="${esc(r[0])}"><td class="r">${i + 1}</td><td><b>${esc(ko(r[0], r[1]))}</b> <span class="mute">${esc(r[0])}</span></td><td>${esc(r[2])}</td><td class="r"><b>${pc0(r[3])}</b></td><td class="r">${pct(r[4])}</td><td class="r">${sp(r[5])}</td><td class="r">${r[6]}일</td><td>${held.has(r[0]) ? '<span class="pill hot">보유</span>' : ''}</td></tr>`).join('') +
+      `</tbody></table></div>
+      <p class="note">조금 빠진 종목일수록 절반 회복에 필요한 상승폭이 작아서 확률이 높게 나오는 경향이 있어요. 과거 통계일 뿐이고, 많이 빠진 종목은 더 빠지기도 해요.</p></section>`;
+  }
   h += `<section class="card"><h2>실전 성적표 <small>매주 예측을 저장하고 20거래일 뒤 채점</small></h2>` + (p.scoreboard.length
     ? `<div class="tbl-wrap"><table><thead><tr><th>예측일</th><th>상태</th><th class="r">AUC</th><th class="r">상위 20개 SPY 이긴 비율</th><th class="r">상위 20개 평균</th><th class="r">전체 평균</th><th class="r">SPY 예측 → 결과</th></tr></thead><tbody>` +
       p.scoreboard.map((s) => `<tr><td>${esc(s.date)}</td><td>${esc(s.status)}</td><td class="r">${s.auc != null ? s.auc.toFixed(3) : '–'}</td><td class="r">${pc0(s.top20_win)}</td><td class="r">${sp(s.top20_avg)}</td><td class="r">${sp(s.all_avg)}</td><td class="r">${s.spy_p20 != null ? pc0(s.spy_p20) + ' → ' + (s.spy_up ? '올랐음' : '내렸음') : '–'}</td></tr>`).join('') + `</tbody></table></div>`
