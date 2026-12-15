@@ -322,6 +322,7 @@ function vPaper() {
   h += `<section class="card c5"><h2>어떤 실험인가요</h2>
     <p style="margin:0 0 10px">${esc(X.start)}부터 미국장이 열린 날마다, 그날 종가로 <b>S&P 500 모든 종목(${nStocks}개)에 각각 10만 원씩</b> 가상으로 사요(하루 약 ${won(X.per * nStocks)}). 실제 돈은 들어가지 않아요.</p>
     <p style="margin:0 0 10px">살 때마다 그날 시스템이 보여 준 신호도 같이 저장해요: 모멘텀 순위, 폭락 표시, AI 20·60일 확률, V자 반등 확률, 60일 고점 대비. 시간이 지나면 <b>어떤 신호로 산 것이 잘 됐는지</b>, V자 반등 확률이 실제로 맞았는지가 아래 표에 쌓여요.</p>
+    <div class="banner info" style="margin-bottom:8px">${esc(X.start)} ~ ${esc(X.live_start || '')} 전까지는 과거 데이터로 채운 기록이에요. 그날까지 알 수 있던 정보만 썼고, AI 확률은 그 이전 데이터로만 학습한 모델이 냈어요. ${esc(X.live_start || '')}부터는 매일 실제로 쌓이는 기록이에요. 지금 S&P 500 종목만 대상이라 중간에 빠진 종목은 없어서, 결과가 실제보다 조금 좋게 나올 수 있어요.</div>
     <p class="note">비교용으로 같은 날 같은 돈을 SPY에 넣은 결과도 계산해요. 원화는 매일 환율(${X.fx_est ? '추정' : '실시간'}, 지금 ${Math.round(X.fx).toLocaleString()}원/달러)로 바꿨어요.</p></section>`;
   h += `<section class="card c7"><h2>지금까지 <small>${esc(X.start)} ~ ${esc(X.last)} · ${X.days}거래일</small></h2>
     <div class="kpis"><div class="kpi"><div class="l">넣은 돈</div><div class="v num">${won(X.invested)}</div><div class="s">${X.days}일 × ${nStocks}종목 × 10만 원</div></div>
