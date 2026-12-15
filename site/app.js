@@ -33,7 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json')]);
+  const [d, l, p, s, k, s100, rot, paper] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json')]);
+  S.paper = paper;
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -224,7 +225,7 @@ const COMBOS = [
   { id: 'custom', label: '직접 조합', sub: '비율 직접 선택', w: null }
 ];
 const AMOUNTS = { lump: [1000000, 10000000, 100000000], monthly: [30000, 150000, 1000000] };
-const SIM = { rotN: 5, rotK: 63, rotFee: 0, tab: 'combo', cohort: 0, sort100: 'rank', combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
+const SIM = { paperSort: 'ret', rotN: 5, rotK: 63, rotFee: 0, tab: 'combo', cohort: 0, sort100: 'rank', combo: 'mine', year: 2016, mode: 'lump', amount: 10000000, cw: { SPY: 60, QQQ: 20, 'BRK-B': 0, MOM5: 20, MOM10: 0 } };
 function simRun(w, s, amount, mode) {
   const D = S.sim, n = D.months.length; let usd = 0, inv = 0, idx = 1, peak = 1, mdd = 0; const path = [];
   for (let i = s; i < n; i++) {
@@ -239,7 +240,7 @@ function simRun(w, s, amount, mode) {
   return { path, fin, inv, ret: fin / inv - 1, cagr: mode === 'lump' ? Math.pow(fin / inv, 1 / yrs) - 1 : null, mdd };
 }
 function simTabs() {
-  return `<section class="card" style="padding:10px 12px"><div class="seg">${[['combo', '조합 시뮬레이션'], ['rotate', '2016년부터 매일 1,000원'], ['top100', '상위 100 하루 1,000원씩']].map(([v, t]) => `<button data-sim="tab" data-v="${v}" class="${SIM.tab === v ? 'on' : ''}">${t}</button>`).join('')}</div></section>`;
+  return `<section class="card" style="padding:10px 12px"><div class="seg">${[['combo', '조합 시뮬레이션'], ['rotate', '2016년부터 매일 1,000원'], ['top100', '상위 100 하루 1,000원씩'], ['paper', '매일 전 종목 10만원 (실전)']].map(([v, t]) => `<button data-sim="tab" data-v="${v}" class="${SIM.tab === v ? 'on' : ''}">${t}</button>`).join('')}</div></section>`;
 }
 function vSim100() {
   const X = S.s100;
@@ -313,7 +314,39 @@ function vRotate() {
     best.map(([key, v, m], i) => { const [n, k] = key.split('_').map(Number); return `<div class="row" data-sim="rotNK" data-v="${key}"><div class="rk">${i + 1}</div><div class="nm"><b>상위 ${n} · ${kLabel(k)}마다</b><small>최대 하락 ${pct(m, 0)}</small></div><div class="rt">${sp(v)}</div></div>`; }).join('') + `</div></section>`;
   return h;
 }
+function vPaper() {
+  const X = S.paper;
+  let h = simTabs();
+  if (!X) return h + `<section class="card"><div class="banner info">실전 기록은 미국장이 끝난 다음 날 아침 통계 때 시작돼요. 첫 기록이 쌓이면 여기에 나와요.</div></section>`;
+  const nStocks = X.stocks.length, diff = X.value - X.spy_value;
+  h += `<section class="card c5"><h2>어떤 실험인가요</h2>
+    <p style="margin:0 0 10px">${esc(X.start)}부터 미국장이 열린 날마다, 그날 종가로 <b>S&P 500 모든 종목(${nStocks}개)에 각각 10만 원씩</b> 가상으로 사요(하루 약 ${won(X.per * nStocks)}). 실제 돈은 들어가지 않아요.</p>
+    <p style="margin:0 0 10px">살 때마다 그날 시스템이 보여 준 신호도 같이 저장해요: 모멘텀 순위, 폭락 표시, AI 20·60일 확률, V자 반등 확률, 60일 고점 대비. 시간이 지나면 <b>어떤 신호로 산 것이 잘 됐는지</b>, V자 반등 확률이 실제로 맞았는지가 아래 표에 쌓여요.</p>
+    <p class="note">비교용으로 같은 날 같은 돈을 SPY에 넣은 결과도 계산해요. 원화는 매일 환율(${X.fx_est ? '추정' : '실시간'}, 지금 ${Math.round(X.fx).toLocaleString()}원/달러)로 바꿨어요.</p></section>`;
+  h += `<section class="card c7"><h2>지금까지 <small>${esc(X.start)} ~ ${esc(X.last)} · ${X.days}거래일</small></h2>
+    <div class="kpis"><div class="kpi"><div class="l">넣은 돈</div><div class="v num">${won(X.invested)}</div><div class="s">${X.days}일 × ${nStocks}종목 × 10만 원</div></div>
+    <div class="kpi"><div class="l">지금 평가금액</div><div class="v num">${won(X.value)}</div><div class="s">${sp(X.value / X.invested - 1)}</div></div>
+    <div class="kpi"><div class="l">SPY에 똑같이 넣었다면</div><div class="v num">${won(X.spy_value)}</div><div class="s ${cls(diff)}">전 종목 쪽이 ${won(Math.abs(diff))} ${diff >= 0 ? '많음' : '적음'}</div></div>
+    <div class="kpi"><div class="l">오른 종목</div><div class="v num">${pc0(X.stocks.filter((r) => r[3] > 0).length / Math.max(nStocks, 1))}</div><div class="s">${nStocks}종목 중</div></div></div>
+    ${X.line.length > 1 ? `<div style="margin-top:14px">${lineChart([{ v: X.line.map((x) => x[1]), color: '#8E8E93', w: 1.5, dash: true }, { v: X.line.map((x) => x[3]), color: '#1C1C1E', w: 1.6 }, { v: X.line.map((x) => x[2]), color: '#007AFF', w: 2.4, fill: true }], { h: 200 })}</div>${legend([['#007AFF', '전 종목'], ['#1C1C1E', 'SPY'], ['#8E8E93', '넣은 돈']])}` : '<p class="note">이틀째부터 그래프가 그려져요.</p>'}</section>`;
+  const T = X.tables;
+  const tbl = (title, rows, sub) => `<section class="card c6"><h2>${title} <small>${sub}</small></h2><div class="tbl-wrap"><table><thead><tr><th>신호</th><th class="r">산 횟수</th><th class="r">지금까지</th><th class="r">오른 비율</th><th class="r">5거래일 뒤</th><th class="r">20거래일 뒤</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${r.n.toLocaleString()}</td><td class="r">${sp(r.now)}</td><td class="r">${pc0(r.win)}</td><td class="r">${r.f5_n ? sp(r.f5) : '<span class="mute">대기</span>'}</td><td class="r">${r.f20_n ? sp(r.f20) : '<span class="mute">대기</span>'}</td></tr>`).join('') + `</tbody></table></div></section>`;
+  h += tbl('모멘텀 순위별', T.rank, '산 날의 순위') + tbl('V자 반등 확률별', T.reb, '15% 넘게 빠진 종목만') + tbl('AI 60일 확률별', T.p60, 'SPY 이길 확률') + tbl('60일 고점 대비별', T.dd60, '산 날 기준');
+  h += `<section class="card"><h2>V자 반등 실전 채점 <small>산 날부터 20거래일 안에 빠진 폭의 절반 이상 회복했나</small></h2>` + (X.vrebound.length
+    ? `<div class="tbl-wrap"><table><thead><tr><th>예측 확률</th><th class="r">대상</th><th class="r">채점 끝</th><th class="r">지금까지 반등</th><th class="r">20일 지나 확정된 반등률</th></tr></thead><tbody>` +
+      X.vrebound.map((r) => `<tr><td>${esc(r.label)}</td><td class="r">${r.n}</td><td class="r">${r.done}</td><td class="r">${pc0(r.hit_so_far)}</td><td class="r">${r.hit_done != null ? pc0(r.hit_done) : '<span class="mute">대기</span>'}</td></tr>`).join('') + `</tbody></table></div><p class="note">확률이 높은 칸일수록 실제 반등률이 높으면 모델이 실전에서도 통하는 거예요.</p>`
+    : `<div class="empty">V자 반등 확률은 토요일 AI 학습 뒤부터 기록돼요.</div>`) + `</section>`;
+  const st = X.stocks.slice();
+  const key = { ret: (r) => -r[3], name: (r) => ko(r[0]), value: (r) => -r[2] }[SIM.paperSort];
+  st.sort((a, b) => (key(a) > key(b) ? 1 : -1));
+  h += `<section class="card"><h2>종목별 <small>${nStocks}종목</small></h2><div class="seg" style="margin-bottom:8px">${[['ret', '수익률순'], ['name', '이름순']].map(([v, t]) => `<button data-sim="paperSort" data-v="${v}" class="${SIM.paperSort === v ? 'on' : ''}">${t}</button>`).join('')}</div><div class="rows">` +
+    st.slice(0, isDesk() ? 60 : 30).map((r) => { const o = S.byT[r[0]] || { ticker: r[0], name: '', sector: '' }; return stockRow({ ...o, ticker: r[0] }, o.rank ? Math.round(o.rank) : '', `${sp(r[3])}<small>${won(r[2])}</small>`); }).join('') +
+    `</div><p class="note">${isDesk() ? 60 : 30}개까지 표시 · 왼쪽 숫자는 지금 모멘텀 순위 · 가상 투자이며 세금·수수료는 빼고 계산해요.</p></section>`;
+  return h;
+}
 function vSim() {
+  if (SIM.tab === 'paper') return vPaper();
   if (SIM.tab === 'top100') return vSim100();
   if (SIM.tab === 'rotate') return vRotate();
   if (!S.sim) return noData();
@@ -413,7 +446,7 @@ document.addEventListener('click', (e) => {
   if (a.dataset.sort) { const k = a.dataset.sort; S.sort = { key: k, dir: S.sort.key === k ? -S.sort.dir : (k === 'rank' || k === 'ticker' || k === 'sector' ? 1 : -1) }; render.keep = true; render(); return; }
   if (a.dataset.mom) { S.momN = +a.dataset.mom; render.keep = true; render(); return; }
   if (a.dataset.sim === 'rotNK') { const [n, k] = a.dataset.v.split('_').map(Number); SIM.rotN = n; SIM.rotK = k; render.keep = true; render(); return; }
-  if (a.dataset.sim) { const k = a.dataset.sim, v = a.dataset.v; SIM[k] = k === 'combo' || k === 'mode' || k === 'tab' || k === 'sort100' ? v : +v; if (k === 'mode') SIM.amount = AMOUNTS[v][1]; render.keep = true; render(); return; }
+  if (a.dataset.sim) { const k = a.dataset.sim, v = a.dataset.v; SIM[k] = k === 'combo' || k === 'mode' || k === 'tab' || k === 'sort100' || k === 'paperSort' ? v : +v; if (k === 'mode') SIM.amount = AMOUNTS[v][1]; render.keep = true; render(); return; }
   if (a.dataset.cw) { const k = a.dataset.cw; SIM.cw[k] = Math.max(0, Math.min(100, SIM.cw[k] + +a.dataset.d)); render.keep = true; render(); return; }
   if (a.dataset.t) detail(a.dataset.t);
 });

@@ -268,6 +268,10 @@ def main(offline=None):
                           all_avg=round(float(e.mean()), 4), spy_p20=round(float(q.spy_p20.iloc[0]), 4), spy_up=spy_up))
     info = U.set_index("ticker")
     reb = rebound(px, spy, f, mkt, test_start, info)
+    if not offline:
+        rd = D("data", "predictions_rebound"); os.makedirs(rd, exist_ok=True)
+        pd.DataFrame(reb["stocks"], columns=["ticker", "name", "sector", "p", "dd60", "r5d", "days_since_hi"])[["ticker", "p", "dd60"]] \
+            .to_csv(os.path.join(rd, f"{d.date()}.csv"), index=False)
     site_export.dump("predict.json", dict(
         rebound=reb,
         date=str(d.date()), trained=dt.datetime.now().strftime("%Y-%m-%d %H:%M"), features=feat_cols, backtest=res,

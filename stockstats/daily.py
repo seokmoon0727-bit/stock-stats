@@ -309,6 +309,8 @@ def main(offline=None):
     from stockstats import site_export
     from stockstats import sim100
     sim100.build(S, spy, score, d)
+    from stockstats import paper
+    paper.build(px, snap, d)
     site_export.write_daily(px, spy, snap, sec, live, st_seed, st_live, movers, heads, entered, exited, breadth, spy_dd, alerts, d, U)
     log("done")
 
