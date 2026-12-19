@@ -1,590 +1,266 @@
 {
- "date": "2026-12-17",
+ "date": "2026-12-18",
  "new_trading_day": true,
  "spy": {
-  "r1d": 0.033024491848021365,
-  "r5d": 0.022231698649609166,
-  "off_high": -0.07694874789818895
+  "r1d": 0.014773995535714235,
+  "r5d": 0.034694167852062474,
+  "off_high": -0.06331770886988763
  },
- "breadth": 0.3645418326693227,
+ "breadth": 0.43227091633466136,
  "alerts": [],
  "movers": [
   {
-   "ticker": "LEN",
-   "name": "Lennar",
+   "ticker": "NKE",
+   "name": "Nike, Inc.",
    "sector": "경기소비재",
-   "r1d": -0.054912054912054975,
-   "rank": 486.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "KEYS",
-   "name": "Keysight Technologies",
-   "sector": "정보기술",
-   "r1d": 0.05006035194714431,
-   "rank": 191.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "VRT",
-   "name": "Vertiv",
-   "sector": "산업재",
-   "r1d": 0.050792248661182704,
-   "rank": 429.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "GOOG",
-   "name": "Alphabet Inc. (Class C)",
-   "sector": "커뮤니케이션",
-   "r1d": 0.05088563139410618,
-   "rank": 461.0,
-   "news": "목표가·의견 하향, 소송·조사"
-  },
-  {
-   "ticker": "SNPS",
-   "name": "Synopsys",
-   "sector": "정보기술",
-   "r1d": 0.0514275580776733,
-   "rank": 283.0,
-   "news": "자사주·배당 확대"
-  },
-  {
-   "ticker": "APH",
-   "name": "Amphenol",
-   "sector": "정보기술",
-   "r1d": 0.0514875696236925,
-   "rank": 208.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "ETN",
-   "name": "Eaton Corporation",
-   "sector": "산업재",
-   "r1d": 0.05215074229158745,
-   "rank": 422.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "GOOGL",
-   "name": "Alphabet Inc. (Class A)",
-   "sector": "커뮤니케이션",
-   "r1d": 0.05233082706766923,
-   "rank": 457.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "ECHO",
-   "name": "EchoStar",
-   "sector": "커뮤니케이션",
-   "r1d": 0.05346409364125293,
-   "rank": 413.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "CHRW",
-   "name": "C.H. Robinson",
-   "sector": "산업재",
-   "r1d": 0.05404427723918381,
-   "rank": 468.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "IBKR",
-   "name": "Interactive Brokers",
-   "sector": "금융",
-   "r1d": 0.05410374261326312,
-   "rank": 239.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "TPL",
-   "name": "Texas Pacific Land Corporation",
-   "sector": "에너지",
-   "r1d": 0.054130835380835185,
-   "rank": 455.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "FSLR",
-   "name": "First Solar",
-   "sector": "정보기술",
-   "r1d": 0.0545752099046537,
-   "rank": 496.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "Q",
-   "name": "Qnity Electronics",
-   "sector": "정보기술",
-   "r1d": 0.05539914630823706,
-   "rank": 275.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "AXON",
-   "name": "Axon Enterprise",
-   "sector": "산업재",
-   "r1d": 0.059624821099979686,
-   "rank": 448.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "GLW",
-   "name": "Corning Inc.",
-   "sector": "정보기술",
-   "r1d": 0.06061180035988256,
-   "rank": 389.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "HPE",
-   "name": "Hewlett Packard Enterprise",
-   "sector": "정보기술",
-   "r1d": 0.06289449954914339,
-   "rank": 56.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "CEG",
-   "name": "Constellation Energy",
-   "sector": "유틸리티",
-   "r1d": 0.06361111111111106,
-   "rank": 432.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "TXN",
-   "name": "Texas Instruments",
-   "sector": "정보기술",
-   "r1d": 0.06448071433799307,
-   "rank": 96.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "PLTR",
-   "name": "Palantir Technologies",
-   "sector": "정보기술",
-   "r1d": 0.06471359860078718,
-   "rank": 157.0,
-   "news": "소송·조사"
-  },
-  {
-   "ticker": "APO",
-   "name": "Apollo Global Management",
-   "sector": "금융",
-   "r1d": 0.06572637517630464,
-   "rank": 419.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "CIEN",
-   "name": "Ciena",
-   "sector": "정보기술",
-   "r1d": 0.06624436332402839,
-   "rank": 395.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "ORCL",
-   "name": "Oracle Corporation",
-   "sector": "정보기술",
-   "r1d": 0.06751467710371828,
-   "rank": 490.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "QCOM",
-   "name": "Qualcomm",
-   "sector": "정보기술",
-   "r1d": 0.06869791997964492,
-   "rank": 317.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "ADI",
-   "name": "Analog Devices",
-   "sector": "정보기술",
-   "r1d": 0.06962622332272139,
-   "rank": 198.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "FLEX",
-   "name": "Flex Ltd.",
-   "sector": "정보기술",
-   "r1d": 0.06980738559685928,
-   "rank": 271.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "AMAT",
-   "name": "Applied Materials",
-   "sector": "정보기술",
-   "r1d": 0.0710724827812399,
-   "rank": 346.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "JBL",
-   "name": "Jabil",
-   "sector": "정보기술",
-   "r1d": 0.07160253287871399,
-   "rank": 277.0,
-   "news": "목표가·의견 하향"
+   "r1d": -0.06645104381064393,
+   "rank": 495.0,
+   "news": "기사 3건(호재·악재 분류 안 됨)"
   },
   {
    "ticker": "MU",
    "name": "Micron Technology",
    "sector": "정보기술",
-   "r1d": 0.072363087591514,
-   "rank": 118.0,
-   "news": "목표가·의견 하향"
+   "r1d": -0.06215326641932517,
+   "rank": 121.0,
+   "news": "실적 호조, 자사주·배당 확대"
   },
   {
-   "ticker": "MCHP",
-   "name": "Microchip Technology",
+   "ticker": "NUE",
+   "name": "Nucor",
+   "sector": "소재",
+   "r1d": 0.05095968155125541,
+   "rank": 35.0,
+   "news": "목표가·의견 상향"
+  },
+  {
+   "ticker": "OKTA",
+   "name": "Okta, Inc.",
    "sector": "정보기술",
-   "r1d": 0.07251264755480613,
-   "rank": 431.0,
-   "news": "목표가·의견 하향"
+   "r1d": 0.052216007895850014,
+   "rank": 2.0,
+   "news": "목표가·의견 상향"
   },
   {
-   "ticker": "COIN",
-   "name": "Coinbase",
-   "sector": "금융",
-   "r1d": 0.07277347811020007,
-   "rank": 501.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "TER",
-   "name": "Teradyne",
+   "ticker": "P",
+   "name": "Everpure",
    "sector": "정보기술",
-   "r1d": 0.07366738188396638,
-   "rank": 397.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "KLAC",
-   "name": "KLA Corporation",
-   "sector": "정보기술",
-   "r1d": 0.07373500816123779,
-   "rank": 352.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "NTAP",
-   "name": "NetApp",
-   "sector": "정보기술",
-   "r1d": 0.07386555568066666,
-   "rank": 22.0,
+   "r1d": 0.052275232246890235,
+   "rank": 7.0,
    "news": "뉴스 없음"
   },
   {
-   "ticker": "ANET",
-   "name": "Arista Networks",
+   "ticker": "TMUS",
+   "name": "T-Mobile US",
+   "sector": "커뮤니케이션",
+   "r1d": 0.05419222903885501,
+   "rank": 457.0,
+   "news": "기사 2건(호재·악재 분류 안 됨)"
+  },
+  {
+   "ticker": "FTNT",
+   "name": "Fortinet",
    "sector": "정보기술",
-   "r1d": 0.07623340355690544,
-   "rank": 18.0,
+   "r1d": 0.057610875863606026,
+   "rank": 14.0,
+   "news": "기사 2건(호재·악재 분류 안 됨)"
+  },
+  {
+   "ticker": "CRWD",
+   "name": "CrowdStrike",
+   "sector": "정보기술",
+   "r1d": 0.05823309829946077,
+   "rank": 5.0,
+   "news": "기사 2건(호재·악재 분류 안 됨)"
+  },
+  {
+   "ticker": "RCL",
+   "name": "Royal Caribbean Group",
+   "sector": "경기소비재",
+   "r1d": 0.05910511918718253,
+   "rank": 150.0,
+   "news": "뉴스 없음"
+  },
+  {
+   "ticker": "DRI",
+   "name": "Darden Restaurants",
+   "sector": "경기소비재",
+   "r1d": 0.05986782428404824,
+   "rank": 82.0,
+   "news": "기사 2건(호재·악재 분류 안 됨)"
+  },
+  {
+   "ticker": "AKAM",
+   "name": "Akamai Technologies",
+   "sector": "정보기술",
+   "r1d": 0.06004269702899845,
+   "rank": 308.0,
    "news": "기사 1건(호재·악재 분류 안 됨)"
   },
   {
-   "ticker": "PWR",
-   "name": "Quanta Services",
+   "ticker": "CHTR",
+   "name": "Charter Communications",
+   "sector": "커뮤니케이션",
+   "r1d": 0.06220399676562316,
+   "rank": 327.0,
+   "news": "기사 1건(호재·악재 분류 안 됨)"
+  },
+  {
+   "ticker": "AXON",
+   "name": "Axon Enterprise",
    "sector": "산업재",
-   "r1d": 0.07673140707249049,
-   "rank": 185.0,
+   "r1d": 0.06319191529389068,
+   "rank": 417.0,
    "news": "뉴스 없음"
   },
   {
-   "ticker": "AVGO",
-   "name": "Broadcom",
-   "sector": "정보기술",
-   "r1d": 0.07865698125762455,
-   "rank": 263.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "NXPI",
-   "name": "NXP Semiconductors",
-   "sector": "정보기술",
-   "r1d": 0.07955355022559951,
-   "rank": 225.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "DDOG",
-   "name": "Datadog",
-   "sector": "정보기술",
-   "r1d": 0.08013955984970456,
-   "rank": 171.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "LRCX",
-   "name": "Lam Research",
-   "sector": "정보기술",
-   "r1d": 0.08070536052361121,
-   "rank": 379.0,
+   "ticker": "CCL",
+   "name": "Carnival Corporation",
+   "sector": "경기소비재",
+   "r1d": 0.0650988411724609,
+   "rank": 182.0,
    "news": "기사 3건(호재·악재 분류 안 됨)"
   },
   {
-   "ticker": "DELL",
-   "name": "Dell Technologies",
-   "sector": "정보기술",
-   "r1d": 0.08385497365974581,
-   "rank": 95.0,
+   "ticker": "NCLH",
+   "name": "Norwegian Cruise Line Holdings",
+   "sector": "경기소비재",
+   "r1d": 0.06962719298245634,
+   "rank": 391.0,
    "news": "뉴스 없음"
   },
   {
-   "ticker": "INTC",
-   "name": "Intel",
-   "sector": "정보기술",
-   "r1d": 0.09207828518173344,
-   "rank": 200.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "WDC",
-   "name": "Western Digital",
-   "sector": "정보기술",
-   "r1d": 0.09266820011500854,
-   "rank": 213.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "ON",
-   "name": "ON Semiconductor",
-   "sector": "정보기술",
-   "r1d": 0.09512761020881655,
-   "rank": 260.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "MRNA",
-   "name": "Moderna",
-   "sector": "헬스케어",
-   "r1d": 0.0960920164832677,
-   "rank": 1.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "SMCI",
-   "name": "Supermicro",
-   "sector": "정보기술",
-   "r1d": 0.10416666666666674,
-   "rank": 470.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "BE",
-   "name": "Bloom Energy",
-   "sector": "산업재",
-   "r1d": 0.10514529736485789,
-   "rank": 166.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "SKYD",
-   "name": "Skydance",
+   "ticker": "APP",
+   "name": "AppLovin",
    "sector": "커뮤니케이션",
-   "r1d": 0.1060209424083769,
-   "rank": 242.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "LITE",
-   "name": "Lumentum",
-   "sector": "정보기술",
-   "r1d": 0.1094156462153415,
-   "rank": 295.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "COHR",
-   "name": "Coherent Corp.",
-   "sector": "정보기술",
-   "r1d": 0.10962236466136366,
-   "rank": 319.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "MRVL",
-   "name": "Marvell Technology",
-   "sector": "정보기술",
-   "r1d": 0.11017907634307256,
-   "rank": 142.0,
-   "news": "기사 1건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "STX",
-   "name": "Seagate Technology",
-   "sector": "정보기술",
-   "r1d": 0.1113891042356756,
-   "rank": 153.0,
-   "news": "뉴스 없음"
-  },
-  {
-   "ticker": "MPWR",
-   "name": "Monolithic Power Systems",
-   "sector": "정보기술",
-   "r1d": 0.11377345117382442,
-   "rank": 90.0,
-   "news": "목표가·의견 하향"
-  },
-  {
-   "ticker": "AMD",
-   "name": "Advanced Micro Devices",
-   "sector": "정보기술",
-   "r1d": 0.11603036637693931,
-   "rank": 70.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
-  },
-  {
-   "ticker": "NVDA",
-   "name": "Nvidia",
-   "sector": "정보기술",
-   "r1d": 0.11753731343283591,
-   "rank": 477.0,
-   "news": "소송·조사"
-  },
-  {
-   "ticker": "HOOD",
-   "name": "Robinhood Markets",
-   "sector": "금융",
-   "r1d": 0.12120743034055748,
-   "rank": 471.0,
-   "news": "기사 2건(호재·악재 분류 안 됨)"
+   "r1d": 0.09249466761464631,
+   "rank": 330.0,
+   "news": "기사 3건(호재·악재 분류 안 됨)"
   }
  ],
  "momentum_entered": [
-  "HPQ",
-  "MRK",
-  "NUE",
-  "V"
+  "CDW",
+  "VRSN"
  ],
  "momentum_exited": [
-  "EXPD",
-  "KO",
-  "SWKS",
-  "VRSN"
+  "MRK",
+  "V"
  ],
  "top15": [
   "MRNA",
   "OKTA",
   "SN",
-  "CRL",
   "PANW",
   "CRWD",
+  "CRL",
+  "P",
   "RVTY",
+  "ILMN",
   "MPC",
   "VLO",
-  "P",
-  "ILMN",
-  "BIIB",
   "PSX",
-  "VTRS",
-  "LH"
+  "BIIB",
+  "FTNT",
+  "CPAY"
  ],
  "sectors": [
   {
    "sector": "에너지",
    "n": 21,
-   "r1d": 0.0286,
-   "r1m": -0.0751,
-   "r6m": 0.0248,
-   "r12m": 0.323,
-   "above_200d": 0.381
-  },
-  {
-   "sector": "헬스케어",
-   "n": 59,
-   "r1d": 0.0058,
-   "r1m": -0.031,
-   "r6m": 0.2252,
-   "r12m": 0.2274,
-   "above_200d": 0.7627
+   "r1d": 0.0225,
+   "r1m": -0.0258,
+   "r6m": 0.0272,
+   "r12m": 0.2771,
+   "above_200d": 0.4762
   },
   {
    "sector": "정보기술",
    "n": 76,
-   "r1d": 0.0497,
-   "r1m": 0.0481,
-   "r6m": -0.0402,
-   "r12m": 0.192,
-   "above_200d": 0.5263
+   "r1d": 0.014,
+   "r1m": 0.0599,
+   "r6m": 0.001,
+   "r12m": 0.2456,
+   "above_200d": 0.5526
   },
   {
-   "sector": "소재",
-   "n": 24,
-   "r1d": 0.008,
-   "r1m": -0.0565,
-   "r6m": -0.0284,
-   "r12m": 0.1753,
-   "above_200d": 0.375
-  },
-  {
-   "sector": "필수소비재",
-   "n": 33,
-   "r1d": 0.0027,
-   "r1m": -0.0428,
-   "r6m": 0.0612,
-   "r12m": 0.1228,
-   "above_200d": 0.6667
-  },
-  {
-   "sector": "유틸리티",
-   "n": 30,
-   "r1d": 0.0125,
-   "r1m": -0.0248,
-   "r6m": -0.0354,
-   "r12m": 0.1074,
-   "above_200d": 0.2333
+   "sector": "헬스케어",
+   "n": 59,
+   "r1d": 0.0047,
+   "r1m": -0.0065,
+   "r6m": 0.2331,
+   "r12m": 0.2348,
+   "above_200d": 0.7627
   },
   {
    "sector": "산업재",
    "n": 82,
-   "r1d": 0.0137,
-   "r1m": -0.0101,
-   "r6m": -0.0109,
-   "r12m": 0.1064,
-   "above_200d": 0.4878
+   "r1d": 0.0114,
+   "r1m": -0.0048,
+   "r6m": 0.005,
+   "r12m": 0.1291,
+   "above_200d": 0.5488
+  },
+  {
+   "sector": "소재",
+   "n": 24,
+   "r1d": 0.0073,
+   "r1m": -0.0404,
+   "r6m": -0.0151,
+   "r12m": 0.1252,
+   "above_200d": 0.375
+  },
+  {
+   "sector": "유틸리티",
+   "n": 30,
+   "r1d": 0.0036,
+   "r1m": -0.0235,
+   "r6m": -0.0321,
+   "r12m": 0.1165,
+   "above_200d": 0.3
+  },
+  {
+   "sector": "필수소비재",
+   "n": 33,
+   "r1d": 0.0081,
+   "r1m": -0.0298,
+   "r6m": 0.0824,
+   "r12m": 0.1159,
+   "above_200d": 0.6667
   },
   {
    "sector": "부동산",
    "n": 30,
-   "r1d": 0.0077,
-   "r1m": 0.0058,
-   "r6m": 0.0026,
-   "r12m": 0.0837,
-   "above_200d": 0.5
+   "r1d": -0.0007,
+   "r1m": 0.0078,
+   "r6m": -0.0009,
+   "r12m": 0.0751,
+   "above_200d": 0.5333
   },
   {
    "sector": "금융",
    "n": 76,
-   "r1d": 0.0172,
-   "r1m": -0.0697,
-   "r6m": -0.0074,
-   "r12m": 0.0787,
-   "above_200d": 0.4079
+   "r1d": 0.0103,
+   "r1m": -0.0544,
+   "r6m": -0.004,
+   "r12m": 0.0726,
+   "above_200d": 0.4211
   },
   {
    "sector": "경기소비재",
    "n": 48,
-   "r1d": 0.0082,
-   "r1m": -0.0318,
-   "r6m": -0.0235,
-   "r12m": -0.0292,
-   "above_200d": 0.4792
+   "r1d": 0.0105,
+   "r1m": -0.0268,
+   "r6m": 0.0023,
+   "r12m": -0.0162,
+   "above_200d": 0.5208
   },
   {
    "sector": "커뮤니케이션",
    "n": 21,
-   "r1d": 0.0072,
-   "r1m": 0.0208,
-   "r6m": 0.0674,
-   "r12m": -0.0438,
+   "r1d": 0.0164,
+   "r1m": 0.0496,
+   "r6m": 0.095,
+   "r12m": -0.0607,
    "above_200d": 0.5714
   }
  ],
@@ -674,7 +350,7 @@
   },
   {
    "event": "big_up",
-   "n": 34,
+   "n": 35,
    "avg_20d": NaN,
    "win_20d": NaN,
    "avg_60d": NaN,
@@ -683,7 +359,7 @@
   },
   {
    "event": "mom_enter",
-   "n": 20,
+   "n": 22,
    "avg_20d": NaN,
    "win_20d": NaN,
    "avg_60d": NaN,
@@ -692,7 +368,16 @@
   },
   {
    "event": "mom_exit",
-   "n": 20,
+   "n": 22,
+   "avg_20d": NaN,
+   "win_20d": NaN,
+   "avg_60d": NaN,
+   "win_60d": NaN,
+   "n_done_20d": 0
+  },
+  {
+   "event": "new_high",
+   "n": 1,
    "avg_20d": NaN,
    "win_20d": NaN,
    "avg_60d": NaN,
@@ -701,7 +386,7 @@
   },
   {
    "event": "news_bad",
-   "n": 175,
+   "n": 210,
    "avg_20d": NaN,
    "win_20d": NaN,
    "avg_60d": NaN,
@@ -710,7 +395,7 @@
   },
   {
    "event": "news_good",
-   "n": 161,
+   "n": 188,
    "avg_20d": NaN,
    "win_20d": NaN,
    "avg_60d": NaN,
