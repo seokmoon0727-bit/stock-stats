@@ -33,8 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot, paper, opt, vs] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json'), getJSON('data/value_screen.json')]);
-  S.paper = paper; S.opt = opt; S.vs = vs;
+  const [d, l, p, s, k, s100, rot, paper, opt, vs, ag] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json'), getJSON('data/value_screen.json'), getJSON('data/agent.json')]);
+  S.paper = paper; S.opt = opt; S.vs = vs; S.agent = ag;
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -255,7 +255,7 @@ function simRun(w, s, amount, mode) {
   return { path, fin, inv, ret: fin / inv - 1, cagr: mode === 'lump' ? Math.pow(fin / inv, 1 / yrs) - 1 : null, mdd };
 }
 function simTabs() {
-  return `<section class="card" style="padding:10px 12px"><div class="seg">${[['combo', '조합 시뮬레이션'], ['rotate', '2016년부터 매일 1,000원'], ['top100', '상위 100 하루 1,000원씩'], ['paper', '매일 전 종목 10만원 (실전)']].map(([v, t]) => `<button data-sim="tab" data-v="${v}" class="${SIM.tab === v ? 'on' : ''}">${t}</button>`).join('')}</div></section>`;
+  return `<section class="card" style="padding:10px 12px"><div class="seg">${[['agent', 'AI 모의투자 (매일 $1,000)'], ['combo', '조합 시뮬레이션'], ['rotate', '2016년부터 매일 1,000원'], ['top100', '상위 100 하루 1,000원씩'], ['paper', '매일 전 종목 10만원 (실전)']].map(([v, t]) => `<button data-sim="tab" data-v="${v}" class="${SIM.tab === v ? 'on' : ''}">${t}</button>`).join('')}</div></section>`;
 }
 function vSim100() {
   const X = S.s100;
@@ -361,7 +361,43 @@ function vPaper() {
     `</div><p class="note">${isDesk() ? 60 : 30}개까지 표시 · 왼쪽 숫자는 지금 모멘텀 순위 · 가상 투자이며 세금·수수료는 빼고 계산해요.</p></section>`;
   return h;
 }
+function vAgent() {
+  const X = S.agent;
+  let h = simTabs();
+  if (!X) return h + `<section class="card"><div class="empty">내일 아침 통계 때 첫 기록이 만들어져요.</div></section>`;
+  const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+  const diff = X.value - X.spy_value;
+  const COL = { SPY: '#1C1C1E', QQQ: '#8E8E93', MOM5: '#D92D20', AI10: '#007AFF', REB5: '#12B76A', CASH: '#F79009' };
+  const keys = Object.keys(X.arms);
+  h += `<section class="card c5"><h2>어떻게 움직이나요</h2>
+    <p style="margin:0 0 10px">미국장이 열린 날마다 <b>가상 1,000달러</b>가 들어와요(실제 돈 아님). AI는 이 시스템의 전략 6가지(SPY, QQQ, 모멘텀 상위 5, AI 60일 상위 10, V자 반등 상위 5, 현금) 중 어디에 얼마나 넣을지 정해요.</p>
+    <p style="margin:0 0 10px"><b>학습:</b> 매일 각 전략의 최근 60거래일 성적(수익 ÷ 흔들림)을 채점해서, 잘한 전략에 더 넣어요. 성적이 나빠도 최소 5%씩은 남겨 두어 상황 변화를 놓치지 않게 해요. 21거래일마다 전체를 목표 비중으로 다시 맞춰요(수수료 0.1%). 모든 전략이 나쁘면 현금으로 피해요.</p>
+    <div class="banner info">${esc(X.start)} ~ ${esc(X.live_start)} 전까지는 그날 알 수 있던 신호만으로 다시 재생한 기록이고, 그 뒤로는 매일 실제로 쌓여요. 지금 S&P 500 종목만 대상이라 결과가 실제보다 조금 좋게 나올 수 있어요.</div></section>`;
+  h += `<section class="card c7"><h2>지금까지 <small>${esc(X.start)} ~ ${esc(X.last)} · ${X.days}거래일</small></h2>
+    <div class="kpis"><div class="kpi"><div class="l">넣은 돈 (가상)</div><div class="v num">${usd(X.invested)}</div><div class="s">매일 $1,000</div></div>
+    <div class="kpi"><div class="l">AI 계좌 평가금액</div><div class="v num">${usd(X.value)}</div><div class="s">${sp(X.value / X.invested - 1)}</div></div>
+    <div class="kpi"><div class="l">매일 SPY만 샀다면</div><div class="v num">${usd(X.spy_value)}</div><div class="s">${sp(X.spy_value / X.invested - 1)}</div></div>
+    <div class="kpi"><div class="l">AI − SPY</div><div class="v num ${cls(diff)}">${diff >= 0 ? '+' : '−'}${usd(Math.abs(diff))}</div><div class="s">달러 기준</div></div></div>
+    <div style="margin-top:14px">${lineChart([{ v: X.line.map((x) => x[1]), color: '#8E8E93', w: 1.5, dash: true }, { v: X.line.map((x) => x[3]), color: '#1C1C1E', w: 1.6 }, { v: X.line.map((x) => x[2]), color: '#007AFF', w: 2.4, fill: true }], { h: 210 })}</div>
+    ${legend([['#007AFF', 'AI 계좌'], ['#1C1C1E', '매일 SPY'], ['#8E8E93', '넣은 돈']])}</section>`;
+  // weights stacked bars
+  const W = X.weights, step = Math.max(1, Math.floor(W.length / 60)), WW = W.filter((_, i) => i % step === 0 || i === W.length - 1);
+  const bw = 640 / WW.length;
+  let bars = '';
+  WW.forEach((r, i) => { let y = 0; keys.forEach((k, j) => { const hgt = r[j + 1] * 160; bars += `<rect x="${(i * bw).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 0.5).toFixed(1)}" height="${hgt.toFixed(1)}" fill="${COL[k]}" opacity=".85"/>`; y += hgt; }); });
+  h += `<section class="card c6"><h2>전략별 비중이 어떻게 바뀌었나 <small>${esc(WW[0][0])} → ${esc(WW[WW.length - 1][0])}</small></h2>
+    <svg class="chart" viewBox="0 0 640 160" preserveAspectRatio="none" style="aspect-ratio:640/160">${bars}</svg>${legend(keys.map((k) => [COL[k], X.arms[k]]))}</section>`;
+  h += `<section class="card c6"><h2>전략 성적표 <small>AI가 정한 목표 비중 · 실제 비중은 21거래일마다 맞춰요</small></h2><div class="tbl-wrap"><table><thead><tr><th>전략</th><th class="r">목표 비중</th><th class="r">최근 60일</th><th class="r">전체 기간</th><th class="r">AI가 넣어 둔 돈</th></tr></thead><tbody>` +
+    X.arm_stats.map((a) => `<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL[a.arm]};margin-right:6px"></span>${esc(a.name)}</td><td class="r"><b>${pc0(a.weight)}</b></td><td class="r">${sp(a.r60)}</td><td class="r">${a.arm === 'CASH' ? '–' : sp(a.total, 0)}</td><td class="r">${usd(a.value)}</td></tr>`).join('') + `</tbody></table></div></section>`;
+  h += `<section class="card c6"><h2>AI의 판단 기록 <small>비중이 크게 바뀐 날 · 최근이 위</small></h2><div class="rows">` +
+    X.decisions.slice(0, 12).map((x) => `<div class="row" style="grid-template-columns:70px 1fr;cursor:default"><div class="rk" style="font-size:11.5px">${esc(x.date.slice(2))}</div><div style="font-size:13.5px">${esc(x.text)}</div></div>`).join('') + `</div></section>`;
+  h += `<section class="card c6"><h2>지금 들고 있는 것 <small>전략 비중으로 나눠 계산</small></h2><div class="rows">` +
+    X.holdings.slice(0, 15).map((r) => { const o = S.byT[r[0]] || {}; return `<div class="row" ${S.byT[r[0]] ? `data-t="${esc(r[0])}"` : 'style="cursor:default"'}><div class="rk">${pc0(r[2])}</div><div class="nm"><b>${esc(ko(r[0], o.name))}</b><small>${esc(r[3].join(', '))}</small></div><div class="rt num">${usd(r[1])}</div></div>`; }).join('') +
+    `</div>${X.trades.length ? `<p class="note">최근 재조정: ${esc(X.trades[0].date)} · ${esc(X.trades[0].detail)}</p>` : ''}</section>`;
+  return h + `<p class="note" style="grid-column:1/-1">가상 투자예요. 세금은 빼고 계산했고, 과거 재생 구간은 반도체 급등장이 섞여 있어요.</p>`;
+}
 function vSim() {
+  if (SIM.tab === 'agent') return vAgent();
   if (SIM.tab === 'paper') return vPaper();
   if (SIM.tab === 'top100') return vSim100();
   if (SIM.tab === 'rotate') return vRotate();

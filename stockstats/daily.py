@@ -311,6 +311,11 @@ def main(offline=None):
     sim100.build(S, spy, score, d)
     from stockstats import paper
     paper.build(px, snap, d)
+    try:
+        from stockstats import agent
+        agent.build(px, log)
+    except Exception as e:      # the agent is optional; never block the daily stats
+        log(f"agent failed: {e}")
     site_export.write_daily(px, spy, snap, sec, live, st_seed, st_live, movers, heads, entered, exited, breadth, spy_dd, alerts, d, U)
     log("done")
 
