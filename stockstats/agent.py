@@ -188,6 +188,11 @@ def build(px, log=print):
     F = M.regime(D)
     global regime_now
     regime_now = {d: {"vix": r.vix, "dd": r.dd} for d, r in F.iterrows()}
+    try:
+        from stockstats import knowledge
+        knowledge.build(A, F, M.NAMES)
+    except Exception as e:
+        log(f"knowledge failed: {e}")
     pred = predict_market(A, F)
     lever = dict(M.LEVER); names = dict(M.NAMES)
     # long run: market tools only, 1997 -> today

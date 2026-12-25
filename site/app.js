@@ -33,8 +33,8 @@ async function getJSON(p) {
   try { const r = await fetch(p + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function load() {
-  const [d, l, p, s, k, s100, rot, paper, opt, vs, ag] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json'), getJSON('data/value_screen.json'), getJSON('data/agent.json')]);
-  S.paper = paper; S.opt = opt; S.vs = vs; S.agent = ag;
+  const [d, l, p, s, k, s100, rot, paper, opt, vs, ag, kn] = await Promise.all([getJSON('data/daily.json'), getJSON('data/live.json'), getJSON('data/predict.json'), getJSON('data/sim.json'), S.ko ? S.ko : getJSON('data/ko_names.json'), getJSON('data/sim100.json'), S.rot ? S.rot : getJSON('data/rotate_grid.json'), getJSON('data/paper.json'), S.opt ? S.opt : getJSON('data/optimize.json'), getJSON('data/value_screen.json'), getJSON('data/agent.json'), getJSON('data/knowledge.json')]);
+  S.paper = paper; S.opt = opt; S.vs = vs; S.agent = ag; S.kn = kn;
   S.s100 = s100; S.rot = rot;
   S.ko = k || {};
   S.daily = d; S.live = l; S.pred = p; S.sim = s; S.byT = {}; S.predT = {};
@@ -197,6 +197,22 @@ function vAI() {
   const top = p.stocks.slice().sort((a, b) => b[4] - a[4]).slice(0, 20);
   h += `<section class="card c6"><h2>60일 확률 상위 20 <small>참고용</small></h2><div class="rows">` +
     top.map((r, i) => stockRow({ ticker: r[0], name: r[1], sector: r[2], flag: (S.byT[r[0]] || {}).flag }, i + 1, `<b class="num">${pc0(r[4])}</b><small>20일 ${pc0(r[3])}</small>`)).join('') + `</div></section>`;
+  if (S.kn) {
+    const K = S.kn, N = K.names, nm = (t) => N[t] || t || '–';
+    const cur = K.situations.find((x) => x.key === K.now.key);
+    const treeRow = (title, rows, good, bad) => `<div style="margin-top:12px"><b>${title}</b><div class="tbl-wrap"><table><thead><tr><th>상황</th><th class="r">1993~2009</th><th class="r">2010~지금</th><th>판단</th></tr></thead><tbody>` +
+      rows.map((r) => { const same = r.late != null && Math.sign(r.early) === Math.sign(r.late); return `<tr><td style="white-space:normal">${esc(r.rule)}</td><td class="r">${sp(r.early)}</td><td class="r">${r.late != null ? sp(r.late) : '–'}</td><td>${same ? (r.early > 0 ? `<span class="pill hot">${good}</span>` : `<span class="pill">${bad}</span>`) : '<span class="pill warn">기간마다 다름</span>'}</td></tr>`; }).join('') + `</tbody></table></div></div>`;
+    h += `<section class="card"><h2>상황별 지식 <small>1993~2009년으로 배우고 2010년~지금으로 확인 · ${esc(K.date)}</small></h2>
+      <div class="banner info"><b>지금 상황:</b> ${esc(K.now.trend)} · ${esc(K.now.fear)} · ${esc(K.now.dd)} (VIX ${K.now.vix.toFixed(1)}, 고점 대비 ${pct(K.now.ddv)}, 200일선 대비 ${pct(K.now.ma200)})${cur ? ` — 과거 ${cur.days.toLocaleString()}일 · 3개월 뒤 SPY 평균 ${pct(cur.spy3)}, 오른 비율 ${pc0(cur.spy_win)} · 가장 잘 통한 도구: ${esc(nm(cur.best_all))}${cur.stable ? ' (두 기간 모두 같음)' : ' (기간마다 달랐음)'}` : ''}</div>
+      <p style="margin:12px 0 4px"><b>두 기간 모두에서 통한 지식</b> (3개월 뒤, SPY와 비교)</p>
+      ${treeRow('레버리지(선물 2배)를 쓰면 SPY보다 나았나', K.trees.lever, '레버리지 유리', '레버리지 불리')}
+      ${treeRow('풋옵션 보험을 사면 SPY보다 나았나', K.trees.hedge, '보험 유리', '보험 손해')}
+      ${treeRow('현금으로 피하면 SPY보다 나았나', K.trees.cash, '현금 유리', '현금 손해')}
+      <p style="margin:14px 0 4px"><b>상황표</b> (자주 나온 순 · 3개월 뒤 기준, 꼬리 위험을 감안해 고른 최선의 도구)</p>
+      <div class="tbl-wrap"><table><thead><tr><th>상황</th><th class="r">날 수</th><th class="r">SPY 3개월</th><th class="r">SPY 오른 비율</th><th>최선 (1993~2009)</th><th>최선 (2010~)</th></tr></thead><tbody>` +
+      K.situations.slice(0, 14).map((x) => `<tr ${x.key === K.now.key ? 'style="background:#EEF4FF;font-weight:600"' : ''}><td style="white-space:normal">${esc(x.key)}</td><td class="r">${x.days.toLocaleString()}</td><td class="r">${sp(x.spy3)}</td><td class="r">${pc0(x.spy_win)}</td><td>${esc(nm(x.best_early))}</td><td>${esc(nm(x.best_late))} ${x.stable ? '<span class="pill hot">같음</span>' : ''}</td></tr>`).join('') + `</tbody></table></div>
+      <div class="banner" style="margin-top:12px">이 상황표를 그대로 규칙으로 썼다면(1993~2009년 최선 도구를 2010년부터 적용) 연 ${pct(K.oos.cagr)}, 최대 하락 ${pct(K.oos.mdd, 0)}였어요. SPY만 들고 있으면 연 ${pct(K.oos.spy_cagr)}, 최대 하락 ${pct(K.oos.spy_mdd, 0)}였어요. 상황별 "최선의 도구"는 시대마다 자주 바뀌어서, 표만 보고 갈아타면 오히려 손해였어요. 두 기간에 모두 통한 몇 가지 지식만 참고하세요.</div></section>`;
+  }
   if (S.opt) {
     const O = S.opt, q = O.quality;
     const cfg = Object.values(O.configs);
