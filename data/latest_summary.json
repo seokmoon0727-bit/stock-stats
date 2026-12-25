@@ -1,6 +1,6 @@
 {
  "date": "2026-12-24",
- "new_trading_day": true,
+ "new_trading_day": false,
  "spy": {
   "r1d": 0.007883557540439012,
   "r5d": 0.0326869419642859,
