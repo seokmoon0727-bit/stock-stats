@@ -157,6 +157,11 @@ def main(offline=None):
         articles = [json.loads(l) for l in open(offline[1], encoding="utf-8")]
         articles = [dict(x, sym=[s.replace(".", "-") for s in x["sym"]]) for x in articles]
     else:
+        try:   # keep pricing stocks that are in the paper test even after they leave the index
+            import glob as _g
+            extra = sorted(set(extra) | set(pd.concat([pd.read_csv(f, usecols=["ticker"]) for f in sorted(_g.glob(D("data", "paper", "tranches-*.csv.gz")))[-3:]]).ticker) - set(tickers))
+        except Exception:
+            pass
         px = load_prices(tickers + extra, days=640)   # long enough to value the paper test since 2024-12
         since = (dt.date.today() - dt.timedelta(days=4)).isoformat() + "T00:00:00Z"
         articles = store_news(load_news(tickers, since))

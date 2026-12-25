@@ -75,6 +75,7 @@ def build(px, snap, d):
 
 
 def export(T, px, d):
+    T = T[T.ticker.isin(px.columns)]      # stocks that left the index (no price any more) drop out of the valuation
     fx_now = float(T.fx.iloc[-1])
     last = px.ffill().iloc[-1]
     T = T.assign(now=T.ticker.map(last), krw_in=float(PER))
