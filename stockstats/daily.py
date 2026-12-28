@@ -163,6 +163,11 @@ def main(offline=None):
         except Exception:
             pass
         px = load_prices(tickers + extra, days=640)   # long enough to value the paper test since 2024-12
+        from zoneinfo import ZoneInfo
+        now_et = dt.datetime.now(ZoneInfo("America/New_York"))
+        if px.index[-1].date() == now_et.date() and now_et.time() < dt.time(16, 20):
+            px = px.iloc[:-1]        # today's session is still open: use only finished days (a manual run during the day)
+            log("market still open: using closes up to " + str(px.index[-1].date()))
         since = (dt.date.today() - dt.timedelta(days=4)).isoformat() + "T00:00:00Z"
         articles = store_news(load_news(tickers, since))
     px = px.dropna(axis=1, how="all")
