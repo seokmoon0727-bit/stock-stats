@@ -1,8 +1,8 @@
 event,n,avg_20d,win_20d,avg_60d,win_60d,n_done_20d
 big_down,16,,,,,0
 big_up,36,,,,,0
-mom_enter,35,,,,,0
-mom_exit,35,,,,,0
+mom_enter,37,,,,,0
+mom_exit,37,,,,,0
 new_high,4,,,,,0
-news_bad,290,,,,,0
-news_good,230,,,,,0
+news_bad,298,,,,,0
+news_good,231,,,,,0
